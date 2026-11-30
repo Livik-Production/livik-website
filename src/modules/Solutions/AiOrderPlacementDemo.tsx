@@ -20,14 +20,11 @@ import {
 
 /**
  * Step-by-step animated demo (state `step`):
- *   1  heading + subline appear
- *   2  note card fades in (with border light)
- *   3  door-sketch card fades in (with border light)
- *   4  both cards move to the left column together (in parallel), note above sketch
+ *   2/3 the selected image or diagram card fades in
+ *   4  the selected card moves to the left column
  *   5  the upload screen fades in on the right, already at full size
- *   6  note card glides from the left column into the PHOTO section
- *   7  door-sketch card glides into the PHOTO section, below the note (one by one)
- *   8  the whole upload screen (with the photos in it) grows and centres in the section
+ *   6/7 the selected card glides from the left column into the PHOTO section
+ *   8  the whole upload screen grows and centres in the section
  *   9  cursor clicks the Upload button (it replaces "Add 7 row(s)")
  *  10  the PHOTO section is scanned (scan line sweeps over both photos)
  *  11  the extracted details fill the table on the right, row by row
@@ -104,6 +101,7 @@ const ENLARGE_TIME = 1.6;
 // Zoom-in on the right side of the Work Orders page while the kebab dropdown is used.
 const ZOOM = 1.4;
 const MOVE_TIME = 1.6; // seconds for each card move
+const ORDER_FINAL_LAYOUT_DELAY = 500;
 
 // Both cards share one identical box (same width and height) and the image is cropped to fill it.
 // Poses are % of the stage: left/width = % of width, top/height = % of height.
@@ -118,6 +116,7 @@ const SKETCH_LEFT: Pose = { left: 2.2, top: 52, height: 46 }; // ... sketch belo
 // In the PHOTO section each image sits in its own full-width slot, picture centred, white space on both sides.
 const NOTE_PANEL: Pose = { left: 19.5, top: 17, height: 35, width: 18.2 };
 const SKETCH_PANEL: Pose = { left: 19.5, top: 54, height: 35, width: 18.2 };
+const ORDER_UPLOAD_PANEL: Pose = { left: 19.5, top: 15, height: 74, width: 18.2 };
 const pct = (p: Pose) => ({
   left: `${p.left}%`,
   top: `${p.top}%`,
@@ -140,6 +139,7 @@ function GlowCard({
   hideLabel,
   landed,
   fit,
+  imageFit,
   row,
   src,
   alt,
@@ -152,6 +152,7 @@ function GlowCard({
   hideLabel: boolean;
   landed: boolean;
   fit: number; // share of the PHOTO slot width the picture takes (rest stays white)
+  imageFit: "cover" | "contain";
   row: Pose;
   src: string;
   alt: string;
@@ -255,7 +256,9 @@ function GlowCard({
             width={width}
             height={height}
             sizes="(min-width: 768px) 480px, 45vw"
-            className="block h-full w-full object-cover"
+            className={`block h-full w-full ${
+              imageFit === "contain" ? "object-contain" : "object-cover"
+            }`}
           />
           {landed && (
             <span
@@ -581,87 +584,89 @@ function OrdersTable({ step }: { step: number }) {
   );
 }
 
-export default function AiOrderPlacementDemo() {
+type AiOrderPlacementDemoProps = {
+  autoplay?: boolean;
+  fillHeight?: boolean;
+  mode?: "order" | "tracking";
+  uploadType?: "image" | "diagram";
+  onComplete?: () => void;
+};
+
+export default function AiOrderPlacementDemo({
+  autoplay = true,
+  fillHeight = false,
+  mode = "order",
+  uploadType = "image",
+  onComplete,
+}: AiOrderPlacementDemoProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.3 });
   const reduce = useReducedMotion();
-  const [step, setStep] = useState(0);
+  const firstStep = mode === "order" ? 0 : 15;
+  const lastStep = mode === "order" ? 15 : 26;
+  const [step, setStep] = useState(autoplay ? firstStep : lastStep);
   const [run, setRun] = useState(0);
 
   useEffect(() => {
+    if (!autoplay) return;
     if (!inView) return;
     if (reduce) {
-      setStep(26); // reduced motion: jump to the end
-      return;
+      const timers = [setTimeout(() => setStep(lastStep), 0)];
+      if (mode === "order" && onComplete) {
+        timers.push(setTimeout(onComplete, ORDER_FINAL_LAYOUT_DELAY));
+      }
+      return () => timers.forEach(clearTimeout);
     }
-    setStep(0);
-    const timers = SCHEDULE.map((ms, i) =>
-      setTimeout(() => setStep(i + 1), ms),
+    const segmentStart = firstStep === 0 ? 0 : SCHEDULE[firstStep - 1];
+    const timers = SCHEDULE.slice(firstStep, lastStep).map((ms, i) =>
+      setTimeout(() => {
+        const nextStep = firstStep + i + 1;
+        setStep(nextStep);
+      }, ms - segmentStart),
     );
+    if (mode === "order" && onComplete) {
+      timers.push(
+        setTimeout(
+          onComplete,
+          SCHEDULE[lastStep - 1] - segmentStart + ORDER_FINAL_LAYOUT_DELAY,
+        ),
+      );
+    }
     return () => timers.forEach(clearTimeout);
-  }, [inView, reduce, run]);
+  }, [autoplay, firstStep, inView, lastStep, mode, onComplete, reduce, run]);
 
   return (
-    <section className="overflow-hidden bg-gradient-to-br from-[#e9eeee] via-[#eef2f2] to-[#e4ebec] py-8 md:py-12">
-      <div ref={ref} className="mx-auto max-w-6xl px-6 md:px-10">
-        {/* 1 — Text */}
-        <div className="relative">
-          <div className="mx-auto max-w-2xl pt-12 text-center md:pt-0">
-            <motion.h2
-              initial={{ opacity: 0, y: 28, filter: "blur(10px)" }}
-              animate={
-                step >= 1
-                  ? { opacity: 1, y: 0, filter: "blur(0px)" }
-                  : { opacity: 0, y: 28, filter: "blur(10px)" }
-              }
-              transition={{ duration: step >= 1 ? 1 : 0, ease }}
-              className="text-2xl font-semibold leading-tight tracking-tight text-[#14181f] md:text-3xl"
+    <section
+      className={`overflow-hidden ${
+        mode === "order"
+          ? fillHeight
+            ? "flex w-full flex-col justify-center"
+            : "w-full pt-0 pb-8 md:pb-10"
+          : "mt-10 rounded-3xl bg-gradient-to-br from-[#e9eeee] via-[#eef2f2] to-[#e4ebec] py-8 md:py-12"
+      }`}
+    >
+      <div
+        ref={ref}
+        className="w-full px-3 md:px-4"
+      >
+        {mode === "tracking" && (
+          <div className="mb-4 flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setStep(firstStep);
+                setRun((current) => current + 1);
+              }}
+              disabled={!inView}
+              className="inline-flex items-center gap-2 rounded-xl border-2 border-[#004475] px-4 py-2 text-sm font-bold text-[#004475] transition hover:bg-[#004475]/5 disabled:opacity-40"
             >
-              AI Powered Order Placement from Images and Diagrams
-            </motion.h2>
-            <p
-              className="mt-2 text-sm text-[#2b323c] md:text-base"
-              aria-label="Seamlessly extract dimensions and track production."
-            >
-              {"Seamlessly extract dimensions and track production."
-                .split(" ")
-                .map((word, i) => (
-                  <Fragment key={i}>
-                    {i > 0 && " "}
-                    <motion.span
-                      aria-hidden
-                      className="inline-block"
-                      initial={{ opacity: 0, y: 16, filter: "blur(8px)" }}
-                      animate={
-                        step >= 1
-                          ? { opacity: 1, y: 0, filter: "blur(0px)" }
-                          : { opacity: 0, y: 16, filter: "blur(8px)" }
-                      }
-                      transition={{
-                        duration: step >= 1 ? 0.8 : 0,
-                        delay: step >= 1 ? 0.5 + i * 0.12 : 0,
-                        ease,
-                      }}
-                    >
-                      {word}
-                    </motion.span>
-                  </Fragment>
-                ))}
-            </p>
+              <RotateCcw className="h-4 w-4" /> Replay
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setRun((r) => r + 1)}
-            disabled={!inView}
-            className="absolute right-0 top-0 inline-flex items-center gap-2 rounded-xl border-2 border-[#004475] px-4 py-2 text-sm font-bold text-[#004475] transition hover:bg-[#004475]/5 disabled:opacity-40"
-          >
-            <RotateCcw className="h-4 w-4" /> Replay
-          </button>
-        </div>
-
+        )}
         {/* Stage: narrow photo column on the left, big upload screen on the right (full size from the start). */}
         {/* Vertical padding reserves the final (enlarged) height from the start, so the section never jumps. */}
-        <div className="relative mx-auto mt-6 w-full max-w-6xl py-[5.5%] md:mt-6">
+        <div className="relative mx-auto mt-3 w-full max-w-none py-[9.5%]">
           <motion.div
             className="relative aspect-[2.752] w-full"
             style={{ transformOrigin: "59% 50%" }}
@@ -691,7 +696,7 @@ export default function AiOrderPlacementDemo() {
               >
                 <Image
                   src="/images/ai-order/erp-empty.png"
-                  alt="Glass ERP screen: Read an order from a photo"
+                  alt="Glass ERP screen for reading a glass order from an uploaded file"
                   width={1884}
                   height={835}
                   sizes="(min-width: 896px) 896px, 100vw"
@@ -714,7 +719,7 @@ export default function AiOrderPlacementDemo() {
                 transition={{ duration: step >= 5 ? 1.8 : 0, ease: "easeOut" }}
               >
                 <span className="whitespace-nowrap text-[1.7cqw] font-semibold tracking-tight text-slate-900">
-                  Read an order from a photo
+                  Read an order from a {uploadType === "image" ? "photo" : "diagram"}
                 </span>
               </motion.div>
 
@@ -1001,55 +1006,119 @@ export default function AiOrderPlacementDemo() {
                 </>
               )}
             </div>
-            {/* The two photos: centred, then to the left column, then one by one into the PHOTO section */}
+            {/* The selected order source follows the existing reveal, scan, and extraction motion. */}
             <div className="absolute inset-0 z-10">
-              <GlowCard
-                show={step >= 2}
-                label="Text Dimensions Image"
-                hideLabel={step >= 4}
-                landed={step >= 6}
-                fit={0.64}
-                pose={step >= 6 ? NOTE_PANEL : step >= 4 ? NOTE_LEFT : NOTE_ROW}
-                row={NOTE_ROW}
-                src="/images/ai-order/handwritten-note.png"
-                alt="Handwritten glass order note with sizes and thickness"
-                width={354}
-                height={386}
-              />
-              <GlowCard
-                show={step >= 3}
-                label="Diagram Dimensions Image"
-                hideLabel={step >= 4}
-                landed={step >= 7}
-                fit={0.5}
-                pose={
-                  step >= 7
-                    ? SKETCH_PANEL
-                    : step >= 4
-                      ? SKETCH_LEFT
-                      : SKETCH_ROW
-                }
-                row={SKETCH_ROW}
-                src="/images/ai-order/door-sketch.png"
-                alt="Hand-drawn glass door sketch with dimensions"
-                width={1154}
-                height={1600}
-              />
+              {(mode === "tracking" || uploadType === "image") && (
+                <GlowCard
+                  show={step >= 2}
+                  label="Text Dimensions Image"
+                  hideLabel={step >= 4}
+                  landed={step >= 6}
+                  fit={mode === "order" ? 1 : 0.64}
+                  imageFit={mode === "order" ? "contain" : "cover"}
+                  pose={
+                    mode === "order"
+                      ? step >= 6
+                        ? ORDER_UPLOAD_PANEL
+                        : step >= 4
+                          ? NOTE_LEFT
+                          : NOTE_ROW
+                      : step >= 6
+                        ? NOTE_PANEL
+                        : step >= 4
+                          ? NOTE_LEFT
+                          : NOTE_ROW
+                  }
+                  row={NOTE_ROW}
+                  src="/images/ai-order/handwritten-note.png"
+                  alt="Handwritten glass order note with sizes and thickness"
+                  width={354}
+                  height={386}
+                />
+              )}
+              {(mode === "tracking" || uploadType === "diagram") && (
+                <GlowCard
+                  show={step >= 3}
+                  label="Diagram Dimensions Image"
+                  hideLabel={step >= 4}
+                  landed={step >= 7}
+                  fit={mode === "order" ? 1 : 0.5}
+                  imageFit={mode === "order" ? "contain" : "cover"}
+                  pose={
+                    mode === "order"
+                      ? step >= 7
+                        ? ORDER_UPLOAD_PANEL
+                        : step >= 4
+                          ? SKETCH_LEFT
+                          : SKETCH_ROW
+                      : step >= 7
+                        ? SKETCH_PANEL
+                        : step >= 4
+                          ? SKETCH_LEFT
+                          : SKETCH_ROW
+                  }
+                  row={SKETCH_ROW}
+                  src="/images/ai-order/door-sketch.png"
+                  alt="Hand-drawn glass door sketch with dimensions"
+                  width={1154}
+                  height={1600}
+                />
+              )}
             </div>
           </motion.div>
 
           {/* Work Orders screen: slides in from the right once the upload screen has gone */}
+          {mode === "order" && (
+            <motion.div
+              aria-hidden
+              className="pointer-events-none absolute bottom-[10%] left-[10%] z-0 h-[12%] w-[80%] rounded-[50%] bg-[#003366]/30 blur-2xl"
+              initial={{ opacity: 0, scaleX: 0.82 }}
+              animate={
+                step >= 15
+                  ? { opacity: 0.55, scaleX: 1.04 }
+                  : { opacity: 0, scaleX: 0.82 }
+              }
+              transition={{ duration: 0.9, ease }}
+            />
+          )}
           <motion.div
             aria-hidden={step < 14}
-            className="pointer-events-none absolute inset-0 flex items-center justify-center"
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
             initial={{ opacity: 0, x: "35%" }}
             animate={
-              step >= 14 ? { opacity: 1, x: "0%" } : { opacity: 0, x: "35%" }
+              step >= 14
+                ? {
+                    opacity: 1,
+                    x: "0%",
+                      rotateY: mode === "order" && step >= 15 ? -20 : 0,
+                      rotateX: mode === "order" && step >= 15 ? 2 : 0,
+                    rotateZ: mode === "order" && step >= 15 ? -4 : 0,
+                      scale: 1,
+                      y: 0,
+                  }
+                : {
+                    opacity: 0,
+                    x: "35%",
+                    rotateY: 0,
+                      rotateX: 0,
+                    rotateZ: 0,
+                    scale: 1,
+                      y: 0,
+                  }
             }
-            transition={{ duration: step >= 14 ? 1.2 : 0, ease }}
+            transition={{
+              duration:
+                mode === "order" && step >= 15
+                  ? 1.4
+                  : step >= 14
+                    ? 1.2
+                    : 0,
+              ease,
+            }}
+            style={{ transformPerspective: 1000 }}
           >
             <div
-              className="relative w-[96%] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_60px_-18px_rgba(0,68,117,0.4)] [container-type:inline-size]"
+              className="relative w-[96%] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_32px_76px_-20px_rgba(0,68,117,0.5)] [container-type:inline-size]"
               style={{ aspectRatio: "1919 / 945" }}
             >
               {/* zoom layer: zooms toward the kebab dropdown so its items are easy to read */}
@@ -1069,11 +1138,17 @@ export default function AiOrderPlacementDemo() {
                   width={1919}
                   height={945}
                   sizes="(min-width: 768px) 1200px, 100vw"
-                  quality={95}
+                  unoptimized
                   className="block h-full w-full"
                 />
 
                 <OrdersTable step={step} />
+                {mode === "order" && step < 17 && (
+                  <div
+                    aria-hidden
+                    className="absolute left-[89.4%] top-[42%] z-30 h-[15%] w-[9.8%] bg-[#f8fafc]"
+                  />
+                )}
 
                 {/* 16 — arrow rises from the bottom, glides to the kebab icon and clicks it */}
                 {step >= 16 && step < 18 && (
