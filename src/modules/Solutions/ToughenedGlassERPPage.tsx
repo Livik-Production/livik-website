@@ -7,7 +7,13 @@ import { useCallback, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import "../Services/WhyChoose.css";
-import AiOrderPlacementDemo from "./AiOrderPlacementDemo";
+import AiOrderPlacementDemo, { GLIDE_TIME } from "./AiOrderPlacementDemo";
+
+// Left text of the AI section after the demo has played: 9 lines, one after another, the last one
+// finishing exactly when the screen lands on the right.
+const ORDER_TEXT_START = 0.9; // the screen has begun clearing the left side
+const ORDER_TEXT_LINE = 0.7; // seconds each line takes
+const ORDER_TEXT_GAP = (GLIDE_TIME - ORDER_TEXT_START - ORDER_TEXT_LINE) / 8;
 
 const imageOrderPoints = [
   "Capture handwritten glass size sheets.",
@@ -350,7 +356,7 @@ export default function ToughenedGlassERPPage() {
   // After the demo plays, the text waits for the screen to start clearing its side.
   const [orderTextDelay, setOrderTextDelay] = useState(0);
   const onOrderDemoComplete = useCallback(() => {
-    setOrderTextDelay(1.2);
+    setOrderTextDelay(ORDER_TEXT_START);
     setOrderDemoComplete(true);
     setOrderDemoAutoPlay(false);
   }, []);
@@ -366,13 +372,13 @@ export default function ToughenedGlassERPPage() {
     setOrderDemoAutoPlay(false);
     setOrderDemoReplayKey((current) => current + 1);
   };
-  // Left text appears one line after another: slowly after the demo, quicker on a tab click.
+  // Left text appears one line after another: in time with the screen after the demo, quicker on a tab click.
   const orderTextLine = (line: number) => ({
     initial: { opacity: 0, x: -24, filter: "blur(8px)" },
     animate: { opacity: 1, x: 0, filter: "blur(0px)" },
     transition: {
-      duration: orderTextDelay ? 0.9 : 0.5,
-      delay: orderTextDelay + line * (orderTextDelay ? 0.4 : 0.1),
+      duration: orderTextDelay ? ORDER_TEXT_LINE : 0.5,
+      delay: orderTextDelay + line * (orderTextDelay ? ORDER_TEXT_GAP : 0.1),
       ease: "easeOut" as const,
     },
   });
@@ -574,12 +580,9 @@ export default function ToughenedGlassERPPage() {
                 orderDemoComplete ? "lg:grid-cols-[0.95fr_1.05fr]" : "grid-cols-1"
               }`}
             >
-              <AnimatePresence mode="wait">
-                {orderDemoComplete && (
-                  <motion.div
+              {orderDemoComplete && (
+                  <div
                     key={orderInputType}
-                    exit={{ opacity: 0, x: -16, filter: "blur(6px)" }}
-                    transition={{ duration: 0.5, ease: "easeOut" }}
                     className="min-w-0 p-6 md:p-8"
                   >
                     <motion.div {...orderTextLine(0)} className="flex items-start gap-4">
@@ -613,9 +616,8 @@ export default function ToughenedGlassERPPage() {
                         ? "Spend less time entering data and more time serving your customers."
                         : "Turn drawing specifications into reviewable digital orders with less manual entry."}
                     </motion.p>
-                  </motion.div>
+                  </div>
                 )}
-              </AnimatePresence>
               <div className={`min-w-0 ${orderDemoComplete ? "flex" : ""}`}>
                 <AiOrderPlacementDemo
                   key={`${orderInputType}-${orderDemoReplayKey}`}

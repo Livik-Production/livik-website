@@ -55,11 +55,17 @@ import {
 
 // When (ms after the section scrolls into view) each step begins.
 // Increase these numbers to slow the whole sequence down.
+// Step 4 (the image moves left) comes 100ms after the border light has gone round (GLOW_TIME).
 const SCHEDULE = [
-  200, 1600, 3800, 6300, 8100, 10100, 11800, 13700, 15500, 17500, 21400, 28800,
-  30300, 31300, 33500, 35500, 37700, 39100, 41000, 42500, 44600, 46400, 47900,
-  49400, 50900, 52400,
+  0, 50, 1200, 2350, 4150, 6150, 7350, 9250, 11050,
+  13050, 16950, 24350, 25850, 26850, 29050, 31050, 33250, 34650,
+  36550, 38050, 40150, 41950, 43450, 44950, 46450, 47950,
 ];
+// The diagram demo plays the same steps, each one after the move left this much shorter (ms).
+const DIAGRAM_STEP_CUT = 500;
+const DIAGRAM_SCHEDULE = SCHEDULE.map(
+  (ms, i) => ms - DIAGRAM_STEP_CUT * Math.max(0, Math.min(i, 14) - 3),
+);
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -96,9 +102,17 @@ const FILL: FillRow[] = [
   { cells: ["", "2167", "2167", "1294", "1294", "2", "12"] },
   { cells: ["", "1010", "1010", "1380", "1380", "1", "12"] },
 ];
+// Read from door-sketch.png. The sketch gives no thickness, so that cell stays empty for manual entry.
+const DIAGRAM_FILL: FillRow[] = [
+  { group: "Fixed panel", count: "1 ROW(S) · 1 PIECE(S)" },
+  { cells: ["", "915", "915", "560", "560", "1", ""] },
+  { group: "Door", count: "1 ROW(S) · 1 PIECE(S)" },
+  { cells: ["", "915", "915", "2134", "2134", "1", ""] },
+];
 const ROW_PITCH = TABLE.h / FILL.length;
 const CELL_H = ROW_PITCH - 8;
 const FILL_ROW_GAP = 0.7; // seconds between rows
+const DIAGRAM_ROW_GAP = 1.5; // slower: fewer rows fill the same time
 const FILL_CELL_GAP = 0.09; // seconds between cells in a row
 const box = (x: number, rowIdx: number, w: number, h = CELL_H) => ({
   left: `${(x / IMG_W) * 100}%`,
@@ -113,6 +127,7 @@ const ENLARGE_TIME = 1.6;
 // Zoom-in on the right side of the Work Orders page while the kebab dropdown is used.
 const ZOOM = 1.4;
 const MOVE_TIME = 1.6; // seconds for each card move
+const UPLOAD_MOVE_TIME = 1.1; // faster move into the PHOTO section
 const ORDER_FINAL_LAYOUT_DELAY = 1000; // pause after the work order is created, before it moves right
 
 // Final tilt of the Work Orders screen, as the four corners it must land on (px of the design
@@ -131,7 +146,9 @@ const TILT_GROW = 10; // px added to the tilted screen's width (height follows)
 const TILT_SHIFT_X = 0.035; // right
 const TILT_SHIFT_Y = -0.08; // up
 const TILT_TIME = 1.4; // when a tab is opened directly
-const GLIDE_TIME = 2.8; // slow move to the right column while tilting, after the demo has played
+// Slow move to the right column while tilting, after the demo has played. The page times its
+// left-hand text against this so both finish together.
+export const GLIDE_TIME = 2.8;
 // Mirror image of the screen on the floor: same bottom edge (a little lower), top corners flipped down.
 const REFLECT_GAP = 16;
 const REFLECT_CORNERS: readonly Point[] = [
@@ -231,13 +248,21 @@ const NOTE_ROW: Pose = {
   height: NOTE_ROW_H,
   width: noteWidth(NOTE_ROW_H),
 }; // centred, after reveal
-const SKETCH_ROW: Pose = { left: 52, top: 0, height: 100 };
-const NOTE_LEFT: Pose = { left: 1, top: 0, height: 44, width: noteWidth(44) }; // left column, note on top
-const SKETCH_LEFT: Pose = { left: 2.2, top: 50, height: 50 }; // ... sketch below it
+// Same for the diagram card.
+const SKETCH_AR = 1154 / 1600; // door-sketch.png width / height
+const sketchWidth = (height: number) => height * STAGE_H_OVER_W * SKETCH_AR;
+const SKETCH_ROW: Pose = {
+  left: (100 - sketchWidth(NOTE_ROW_H)) / 2,
+  top: (100 - NOTE_ROW_H) / 2,
+  height: NOTE_ROW_H,
+  width: sketchWidth(NOTE_ROW_H),
+};
+const NOTE_LEFT: Pose = { left: 1, top: 28, height: 44, width: noteWidth(44) }; // left column, vertically centred
+const SKETCH_LEFT: Pose = { left: 1, top: 22, height: 56, width: sketchWidth(56) }; // same width as the note
 // In the PHOTO section each image sits in its own full-width slot, picture centred, white space on both sides.
 const NOTE_PANEL: Pose = { left: 17.5, top: 12, height: 38, width: 21.5 };
 const SKETCH_PANEL: Pose = { left: 19.5, top: 54, height: 35, width: 18.2 };
-const ORDER_UPLOAD_PANEL: Pose = { left: 19.5, top: 15, height: 74, width: 18.2 };
+const SKETCH_ORDER_PANEL: Pose = { left: 19.5, top: 17.3, height: 69.4, width: sketchWidth(69.4) };
 const NOTE_ORDER_PANEL: Pose = { left: 19.5, top: 24.7, height: 54.6, width: noteWidth(54.6) };
 const pct = (p: Pose) => ({
   left: `${p.left}%`,
@@ -248,7 +273,8 @@ const pct = (p: Pose) => ({
 
 // Delay (s) after the image has finished sliding in before the light starts circling its border.
 const GLOW_DELAY = 0;
-const GLOW_TIME = 2.2; // image fade-in and border lap share this duration
+const GLOW_TIME = 2.2; // border lap
+const REVEAL_TIME = 0.45; // image fade-in
 
 /**
  * Image card. After it reveals, a soft glass light travels once around its
@@ -292,9 +318,9 @@ function GlowCard({
         ...pct(pose),
       }}
       transition={{
-        opacity: { duration: GLOW_TIME, ease: "easeOut" },
-        scale: { duration: GLOW_TIME, ease: "easeOut" },
-        default: { duration: MOVE_TIME, ease },
+        opacity: { duration: REVEAL_TIME, ease: "easeOut" },
+        scale: { duration: REVEAL_TIME, ease: "easeOut" },
+        default: { duration: landed ? UPLOAD_MOVE_TIME : MOVE_TIME, ease },
       }}
       className="absolute rounded-xl shadow-[0_18px_36px_-14px_rgba(15,40,70,0.45)]"
     >
@@ -308,8 +334,8 @@ function GlowCard({
             : { opacity: 0, y: 8, filter: "blur(6px)" }
         }
         transition={{
-          duration: 0.9,
-          delay: show && !hideLabel ? 0.5 : 0,
+          duration: show && !hideLabel ? REVEAL_TIME : 0.9,
+          delay: 0,
           ease,
         }}
       >
@@ -355,7 +381,7 @@ function GlowCard({
             animate={{ opacity: [0, 0.7, 0], scale: [1, 1.15, 1.7] }}
             transition={{
               duration: 1.5,
-              delay: MOVE_TIME * 0.75 + d,
+              delay: UPLOAD_MOVE_TIME * 0.75 + d,
               ease: "easeOut",
             }}
           />
@@ -372,7 +398,7 @@ function GlowCard({
           className="relative h-full overflow-hidden"
           initial={{ width: "100%" }}
           animate={{ width: landed ? `${fit * 100}%` : "100%" }}
-          transition={{ duration: MOVE_TIME, ease }}
+          transition={{ duration: UPLOAD_MOVE_TIME, ease }}
         >
           <Image
             src={src}
@@ -728,6 +754,12 @@ export default function AiOrderPlacementDemo({
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.3 });
   const reduce = useReducedMotion();
+  const isDiagram = mode === "order" && uploadType === "diagram";
+  const fillRows = isDiagram ? DIAGRAM_FILL : FILL;
+  const fillRowGap = isDiagram ? DIAGRAM_ROW_GAP : FILL_ROW_GAP;
+  const schedule = isDiagram ? DIAGRAM_SCHEDULE : SCHEDULE;
+  const stepCut = isDiagram ? DIAGRAM_STEP_CUT : 0;
+  const finalDelay = ORDER_FINAL_LAYOUT_DELAY - stepCut;
   const firstStep = mode === "order" ? 0 : 15;
   const lastStep = mode === "order" ? 15 : 26;
   const [step, setStep] = useState(autoplay ? firstStep : lastStep);
@@ -739,7 +771,9 @@ export default function AiOrderPlacementDemo({
   const startBox = useRef<StartBox | null>(null);
   const fromRect = useRef<DOMRect | null>(null); // panel on screen just before the layout changes
   const tilt = useMotionValue(0);
-  const [tiltTime] = useState(autoplay ? GLIDE_TIME : TILT_TIME);
+  const [tiltTime] = useState(
+    autoplay ? GLIDE_TIME : TILT_TIME,
+  );
 
   // Written straight to the elements so the first frame after a layout change is already right.
   const applyTilt = useCallback(() => {
@@ -809,12 +843,12 @@ export default function AiOrderPlacementDemo({
     if (reduce) {
       const timers = [setTimeout(() => setStep(lastStep), 0)];
       if (mode === "order" && onComplete) {
-        timers.push(setTimeout(finish, ORDER_FINAL_LAYOUT_DELAY));
+        timers.push(setTimeout(finish, finalDelay));
       }
       return () => timers.forEach(clearTimeout);
     }
-    const segmentStart = firstStep === 0 ? 0 : SCHEDULE[firstStep - 1];
-    const timers = SCHEDULE.slice(firstStep, lastStep).map((ms, i) =>
+    const segmentStart = firstStep === 0 ? 0 : schedule[firstStep - 1];
+    const timers = schedule.slice(firstStep, lastStep).map((ms, i) =>
       setTimeout(() => {
         const nextStep = firstStep + i + 1;
         setStep(nextStep);
@@ -824,12 +858,22 @@ export default function AiOrderPlacementDemo({
       timers.push(
         setTimeout(
           finish,
-          SCHEDULE[lastStep - 1] - segmentStart + ORDER_FINAL_LAYOUT_DELAY,
+          schedule[lastStep - 1] - segmentStart + finalDelay,
         ),
       );
     }
     return () => timers.forEach(clearTimeout);
-  }, [autoplay, firstStep, inView, lastStep, mode, onComplete, reduce]);
+  }, [
+    autoplay,
+    finalDelay,
+    firstStep,
+    inView,
+    lastStep,
+    mode,
+    onComplete,
+    reduce,
+    schedule,
+  ]);
 
   return (
     <section
@@ -837,13 +881,15 @@ export default function AiOrderPlacementDemo({
         mode === "order"
           ? fillHeight
             ? "flex w-full flex-col justify-center"
-            : "w-full pt-0 pb-8 md:pb-10"
-          : "mx-auto mt-6 max-w-6xl rounded-3xl bg-gradient-to-br from-[#e9eeee] via-[#eef2f2] to-[#e4ebec] py-4 md:py-5"
+            : "w-full pt-0 pb-2"
+          : "mx-auto mt-6 max-w-6xl rounded-3xl bg-gradient-to-br from-[#e9eeee] via-[#eef2f2] to-[#e4ebec]"
       }`}
     >
       <div
         ref={ref}
         className="w-full px-3 md:px-3"
+        // same gap above and below the screen as at its sides (12px + the 2% the screen leaves free)
+        style={mode === "tracking" ? { paddingBlock: "calc(12px + 2%)" } : undefined}
       >
         {/* Stage: narrow photo column on the left, big upload screen on the right (full size from the start). */}
         {/* Vertical padding reserves the final (enlarged) height from the start, so the section never jumps. */}
@@ -855,6 +901,8 @@ export default function AiOrderPlacementDemo({
                 ? "mt-3 py-[22%] lg:py-[15%]"
                 : "mt-3 py-[4.5%]"
           }`}
+          // the Work Orders screen is taller than the stage: make the stage exactly as tall
+          style={mode === "tracking" ? { paddingBlock: "5.47%" } : undefined}
         >
           <motion.div
             className={`relative aspect-[2.752] w-full ${fillHeight ? "invisible" : ""}`}
@@ -1004,8 +1052,8 @@ export default function AiOrderPlacementDemo({
                     height: `${(TABLE.h / IMG_H) * 100}%`,
                   }}
                 />
-                {FILL.map((row, ri) => {
-                  const rowDelay = ri * FILL_ROW_GAP;
+                {fillRows.map((row, ri) => {
+                  const rowDelay = ri * fillRowGap;
                   const on = step >= 11;
                   const wipe = (d: number, dur = 0.35) => ({
                     initial: { clipPath: "inset(0 100% 0 0)" },
@@ -1105,7 +1153,7 @@ export default function AiOrderPlacementDemo({
                   }}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: [0, 1, 1, 0] }}
-                  transition={{ duration: 3.8, times: [0, 0.08, 0.92, 1] }}
+                  transition={{ duration: 3.8 - stepCut / 1000, times: [0, 0.08, 0.92, 1] }}
                 >
                   {/* soft tint while scanning */}
                   <div className="absolute inset-0 bg-[#33a8d9]/[0.07]" />
@@ -1120,7 +1168,7 @@ export default function AiOrderPlacementDemo({
                     initial={{ top: "0%" }}
                     animate={{ top: ["0%", "100%", "0%", "100%"] }}
                     transition={{
-                      duration: 3.4,
+                      duration: 3.4 - stepCut / 1000,
                       delay: 0.2,
                       ease: "easeInOut",
                     }}
@@ -1223,16 +1271,17 @@ export default function AiOrderPlacementDemo({
               )}
               {(mode === "tracking" || uploadType === "diagram") && (
                 <GlowCard
-                  show={step >= 3}
+                  show={step >= (mode === "order" ? 2 : 3)}
                   label="Diagram Dimensions Image"
                   hideLabel={step >= 4}
-                  landed={step >= 7}
+                  landed={step >= (mode === "order" ? 6 : 7)}
                   fit={mode === "order" ? 1 : 0.5}
-                  imageFit={mode === "order" ? "contain" : "cover"}
+                  flush={mode === "order"}
+                  imageFit="cover"
                   pose={
                     mode === "order"
-                      ? step >= 7
-                        ? ORDER_UPLOAD_PANEL
+                      ? step >= 6
+                        ? SKETCH_ORDER_PANEL
                         : step >= 4
                           ? SKETCH_LEFT
                           : SKETCH_ROW
@@ -1273,7 +1322,7 @@ export default function AiOrderPlacementDemo({
               }
               transition={{
                 duration: 0.9,
-                delay: tilted && !reduce ? tiltTime * 0.7 : 0,
+                delay: tilted && !reduce ? tiltTime - 0.9 : 0,
                 ease,
               }}
             />
@@ -1317,7 +1366,7 @@ export default function AiOrderPlacementDemo({
                   animate={{ opacity: tilted ? 1 : 0 }}
                   transition={{
                     duration: tilted && !reduce ? 0.9 : 0,
-                    delay: tilted && !reduce ? tiltTime * 0.8 : 0,
+                    delay: tilted && !reduce ? tiltTime - 0.9 : 0,
                     ease: "easeOut",
                   }}
                 >
