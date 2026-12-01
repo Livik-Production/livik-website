@@ -1,8 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { Fragment, useEffect, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  animate,
+  motion,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+} from "framer-motion";
 import {
   Barcode,
   Check,
@@ -13,7 +26,6 @@ import {
   GitBranch,
   Loader2,
   Printer,
-  RotateCcw,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -29,7 +41,7 @@ import {
  *  10  the PHOTO section is scanned (scan line sweeps over both photos)
  *  11  the extracted details fill the table on the right, row by row
  *  12  the button changes to "Create Work Order" and the cursor clicks it
- *  13  a loader spins inside the button (left of the label)
+ *  13  the button is pressed: click effect and loader (left of the label) start together
  *  14  the upload screen slides out to the left; the Work Orders screen comes in (creating...)
  *  15  the work order is created: the list loads and the new row flashes
  *  16  the arrow comes up from the bottom, moves to the row's kebab (⋮) icon and clicks it
@@ -45,8 +57,8 @@ import {
 // Increase these numbers to slow the whole sequence down.
 const SCHEDULE = [
   200, 1600, 3800, 6300, 8100, 10100, 11800, 13700, 15500, 17500, 21400, 28800,
-  30800, 32800, 34800, 36800, 39000, 40400, 42300, 43800, 45900, 47700, 49200,
-  50700, 52200, 53700,
+  30300, 31300, 33500, 35500, 37700, 39100, 41000, 42500, 44600, 46400, 47900,
+  49400, 50900, 52400,
 ];
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -101,7 +113,107 @@ const ENLARGE_TIME = 1.6;
 // Zoom-in on the right side of the Work Orders page while the kebab dropdown is used.
 const ZOOM = 1.4;
 const MOVE_TIME = 1.6; // seconds for each card move
-const ORDER_FINAL_LAYOUT_DELAY = 500;
+const ORDER_FINAL_LAYOUT_DELAY = 1000; // pause after the work order is created, before it moves right
+
+// Final tilt of the Work Orders screen, as the four corners it must land on (px of the design
+// reference, clockwise from top-left). Only their shape matters: they are scaled to the panel.
+// Top edge rises ~8deg to the right, bottom edge is almost level, left side recedes.
+type Point = readonly [number, number];
+const TILT_CORNERS: readonly Point[] = [
+  [923, 318],
+  [1627, 218],
+  [1587, 708],
+  [856, 704],
+];
+const TILT_FIT = 1.06; // tilted screen's overall width / flat panel width
+const TILT_GROW = 10; // px added to the tilted screen's width (height follows)
+// How far the tilted screen sits from the centre of its column, as a share of its width.
+const TILT_SHIFT_X = 0.035; // right
+const TILT_SHIFT_Y = -0.08; // up
+const TILT_TIME = 1.4; // when a tab is opened directly
+const GLIDE_TIME = 2.8; // slow move to the right column while tilting, after the demo has played
+// Mirror image of the screen on the floor: same bottom edge (a little lower), top corners flipped down.
+const REFLECT_GAP = 16;
+const REFLECT_CORNERS: readonly Point[] = [
+  [923, 2 * 704 - 318 + REFLECT_GAP],
+  [1627, 2 * 708 - 218 + REFLECT_GAP],
+  [1587, 708 + REFLECT_GAP],
+  [856, 704 + REFLECT_GAP],
+];
+const REFLECT_MASK =
+  "linear-gradient(to top, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.18) 15%, transparent 33%)";
+// Glass slab edge on the right and bottom plus a blue glow (the order demo sits on a navy section).
+const TILT_SHADOW =
+  "2px 1px 0px 0px #e0efff, 4px 2px 0px 0px #a9d0ff, 6px 3px 0px 0px #74b0f7, 8px 4px 0px 0px #4a90e6, 0px 0px 46px 2px rgba(56,150,255,0.5), 18px 30px 60px -10px rgba(0,10,30,0.55)";
+const ORDER_FLAT_SHADOW =
+  "0px 0px 0px 0px #e0efff, 0px 0px 0px 0px #a9d0ff, 0px 0px 0px 0px #74b0f7, 0px 0px 0px 0px #4a90e6, 0px 0px 36px 0px rgba(56,150,255,0.35), 0px 24px 60px -18px rgba(0,10,30,0.55)";
+const TRACKING_SHADOW = "0px 32px 76px -20px rgba(0,68,117,0.5)";
+
+type StartBox = { x: number; y: number; w: number; h: number };
+
+/** CSS matrix3d that takes a w x h box (origin top-left) `t` of the way to `corners`. */
+function tiltTransform(
+  t: number,
+  w: number,
+  h: number,
+  corners: readonly Point[] = TILT_CORNERS,
+  start: StartBox | null = null, // where the box starts, relative to itself (default: in place)
+) {
+  if (!w || !h || (t <= 0 && !start)) return "none";
+  const xs = TILT_CORNERS.map((c) => c[0]);
+  const ys = TILT_CORNERS.map((c) => c[1]);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const k = (w * TILT_FIT + TILT_GROW) / (maxX - minX);
+  const s = start ?? { x: 0, y: 0, w, h };
+  const flat: Point[] = [
+    [s.x, s.y],
+    [s.x + s.w, s.y],
+    [s.x + s.w, s.y + s.h],
+    [s.x, s.y + s.h],
+  ];
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = corners.map(
+    ([cx, cy], i): Point => {
+      const x = w / 2 + w * TILT_SHIFT_X + (cx - (minX + maxX) / 2) * k;
+      const y = h / 2 + w * TILT_SHIFT_Y + (cy - (minY + maxY) / 2) * k;
+      return [
+        flat[i][0] + (x - flat[i][0]) * t,
+        flat[i][1] + (y - flat[i][1]) * t,
+      ];
+    },
+  );
+  // Projective map of the unit square onto the four corners.
+  const dx1 = x1 - x2;
+  const dx2 = x3 - x2;
+  const sx = x0 - x1 + x2 - x3;
+  const dy1 = y1 - y2;
+  const dy2 = y3 - y2;
+  const sy = y0 - y1 + y2 - y3;
+  const det = dx1 * dy2 - dx2 * dy1;
+  const gx = (sx * dy2 - dx2 * sy) / det;
+  const gy = (dx1 * sy - sx * dy1) / det;
+  const m = [
+    (x1 - x0 + gx * x1) / w,
+    (y1 - y0 + gx * y1) / w,
+    0,
+    gx / w,
+    (x3 - x0 + gy * x3) / h,
+    (y3 - y0 + gy * y3) / h,
+    0,
+    gy / h,
+    0,
+    0,
+    1,
+    0,
+    x0,
+    y0,
+    0,
+    1,
+  ];
+  return `matrix3d(${m.map((n) => n.toFixed(8)).join(",")})`;
+}
 
 // Both cards share one identical box (same width and height) and the image is cropped to fill it.
 // Poses are % of the stage: left/width = % of width, top/height = % of height.
@@ -109,14 +221,24 @@ const ORDER_FINAL_LAYOUT_DELAY = 500;
 const STAGE_H_OVER_W = 0.3634; // stage height / stage width
 const CARD_AR = 0.82; // card width / height
 type Pose = { left: number; top: number; height: number; width?: number };
-const NOTE_ROW: Pose = { left: 21.2, top: 7, height: 90 }; // centred, after reveal
-const SKETCH_ROW: Pose = { left: 52, top: 7, height: 90 };
-const NOTE_LEFT: Pose = { left: 2.2, top: 2, height: 46 }; // left column, note on top
-const SKETCH_LEFT: Pose = { left: 2.2, top: 52, height: 46 }; // ... sketch below it
+// The note card takes the photo's own shape, so no empty bands show around it.
+const NOTE_AR = 354 / 386; // handwritten-note.png width / height
+const noteWidth = (height: number) => height * STAGE_H_OVER_W * NOTE_AR;
+const NOTE_ROW_H = 85; // a little smaller than the stage
+const NOTE_ROW: Pose = {
+  left: (100 - noteWidth(NOTE_ROW_H)) / 2,
+  top: (100 - NOTE_ROW_H) / 2,
+  height: NOTE_ROW_H,
+  width: noteWidth(NOTE_ROW_H),
+}; // centred, after reveal
+const SKETCH_ROW: Pose = { left: 52, top: 0, height: 100 };
+const NOTE_LEFT: Pose = { left: 1, top: 0, height: 44, width: noteWidth(44) }; // left column, note on top
+const SKETCH_LEFT: Pose = { left: 2.2, top: 50, height: 50 }; // ... sketch below it
 // In the PHOTO section each image sits in its own full-width slot, picture centred, white space on both sides.
-const NOTE_PANEL: Pose = { left: 19.5, top: 17, height: 35, width: 18.2 };
+const NOTE_PANEL: Pose = { left: 17.5, top: 12, height: 38, width: 21.5 };
 const SKETCH_PANEL: Pose = { left: 19.5, top: 54, height: 35, width: 18.2 };
 const ORDER_UPLOAD_PANEL: Pose = { left: 19.5, top: 15, height: 74, width: 18.2 };
+const NOTE_ORDER_PANEL: Pose = { left: 19.5, top: 24.7, height: 54.6, width: noteWidth(54.6) };
 const pct = (p: Pose) => ({
   left: `${p.left}%`,
   top: `${p.top}%`,
@@ -141,6 +263,7 @@ function GlowCard({
   fit,
   imageFit,
   row,
+  flush = false,
   src,
   alt,
   width,
@@ -154,6 +277,7 @@ function GlowCard({
   fit: number; // share of the PHOTO slot width the picture takes (rest stays white)
   imageFit: "cover" | "contain";
   row: Pose;
+  flush?: boolean;
   src: string;
   alt: string;
   width: number;
@@ -176,7 +300,7 @@ function GlowCard({
     >
       {/* heading above the card: fades in with the reveal, fades out once the card is placed in the PHOTO section */}
       <motion.span
-        className="pointer-events-none absolute inset-x-0 -top-7 whitespace-nowrap text-center text-xs font-semibold tracking-tight text-[#14181f] sm:text-sm"
+        className="pointer-events-none absolute inset-x-0 -top-7 whitespace-nowrap text-center text-xs font-semibold tracking-tight text-white sm:text-sm"
         initial={{ opacity: 0, y: 8, filter: "blur(6px)" }}
         animate={
           show && !hideLabel
@@ -240,7 +364,7 @@ function GlowCard({
       {/* card with a thin glass rim. The picture keeps its shape and corners while it moves; no squash or morph */}
       <div
         className={`relative flex h-full items-center justify-center overflow-hidden rounded-xl transition-colors duration-700 ${
-          landed ? "border border-slate-300 bg-white" : ""
+          landed && !flush ? "border border-slate-300 bg-white" : ""
         }`}
       >
         {/* picture frame: fills the card while travelling, then narrows to the natural picture width so white slot space shows on both sides */}
@@ -260,17 +384,19 @@ function GlowCard({
               imageFit === "contain" ? "object-contain" : "object-cover"
             }`}
           />
-          {landed && (
+          {landed && !flush && (
             <span
               aria-hidden
               className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-slate-400/50"
             />
           )}
         </motion.div>
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/80"
-        />
+        {!flush && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/80"
+          />
+        )}
       </div>
     </motion.div>
   );
@@ -605,15 +731,85 @@ export default function AiOrderPlacementDemo({
   const firstStep = mode === "order" ? 0 : 15;
   const lastStep = mode === "order" ? 15 : 26;
   const [step, setStep] = useState(autoplay ? firstStep : lastStep);
-  const [run, setRun] = useState(0);
+
+  // Tilt once the demo has settled into its final column (it needs that column's extra height).
+  const tilted = mode === "order" && fillHeight && step >= 15;
+  const panelRef = useRef<HTMLDivElement>(null);
+  const reflectRef = useRef<HTMLDivElement>(null);
+  const startBox = useRef<StartBox | null>(null);
+  const fromRect = useRef<DOMRect | null>(null); // panel on screen just before the layout changes
+  const tilt = useMotionValue(0);
+  const [tiltTime] = useState(autoplay ? GLIDE_TIME : TILT_TIME);
+
+  // Written straight to the elements so the first frame after a layout change is already right.
+  const applyTilt = useCallback(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const t = tilt.get();
+    const start = startBox.current;
+    el.style.transform = tiltTransform(t, w, h, TILT_CORNERS, start);
+    // The panel starts scaled up from its new column size, so its corners start smaller to match.
+    const scale = start && w ? start.w / w : 1;
+    el.style.setProperty(
+      "--panel-radius",
+      `${16 / (1 + (scale - 1) * (1 - t))}px`,
+    );
+    if (reflectRef.current) {
+      reflectRef.current.style.transform = tiltTransform(1, w, h, REFLECT_CORNERS);
+    }
+  }, [tilt]);
+
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(applyTilt);
+    observer.observe(el);
+    const unsubscribe = tilt.on("change", applyTilt);
+    return () => {
+      observer.disconnect();
+      unsubscribe();
+    };
+  }, [applyTilt, tilt]);
+
+  // When the layout switches to two columns, keep the panel where it was on screen; the tilt
+  // animation then carries it from there to its final place in one continuous move.
+  useLayoutEffect(() => {
+    const from = fromRect.current;
+    const el = panelRef.current;
+    if (fillHeight && from && el?.offsetParent) {
+      fromRect.current = null;
+      const parent = el.offsetParent.getBoundingClientRect();
+      startBox.current = {
+        x: from.left - parent.left - el.offsetLeft,
+        y: from.top - parent.top - el.offsetTop,
+        w: from.width,
+        h: from.height,
+      };
+    }
+    applyTilt();
+  }, [applyTilt, fillHeight]);
+
+  useEffect(() => {
+    const controls = animate(tilt, tilted ? 1 : 0, {
+      duration: reduce || !tilted ? 0 : tiltTime,
+      ease: startBox.current ? "easeInOut" : ease,
+    });
+    return () => controls.stop();
+  }, [reduce, tilt, tiltTime, tilted]);
 
   useEffect(() => {
     if (!autoplay) return;
     if (!inView) return;
+    const finish = () => {
+      if (!reduce) fromRect.current = panelRef.current?.getBoundingClientRect() ?? null;
+      onComplete?.();
+    };
     if (reduce) {
       const timers = [setTimeout(() => setStep(lastStep), 0)];
       if (mode === "order" && onComplete) {
-        timers.push(setTimeout(onComplete, ORDER_FINAL_LAYOUT_DELAY));
+        timers.push(setTimeout(finish, ORDER_FINAL_LAYOUT_DELAY));
       }
       return () => timers.forEach(clearTimeout);
     }
@@ -627,48 +823,41 @@ export default function AiOrderPlacementDemo({
     if (mode === "order" && onComplete) {
       timers.push(
         setTimeout(
-          onComplete,
+          finish,
           SCHEDULE[lastStep - 1] - segmentStart + ORDER_FINAL_LAYOUT_DELAY,
         ),
       );
     }
     return () => timers.forEach(clearTimeout);
-  }, [autoplay, firstStep, inView, lastStep, mode, onComplete, reduce, run]);
+  }, [autoplay, firstStep, inView, lastStep, mode, onComplete, reduce]);
 
   return (
     <section
-      className={`overflow-hidden ${
+      className={`${fillHeight ? "" : "overflow-hidden"} ${
         mode === "order"
           ? fillHeight
             ? "flex w-full flex-col justify-center"
             : "w-full pt-0 pb-8 md:pb-10"
-          : "mt-10 rounded-3xl bg-gradient-to-br from-[#e9eeee] via-[#eef2f2] to-[#e4ebec] py-8 md:py-12"
+          : "mx-auto mt-6 max-w-6xl rounded-3xl bg-gradient-to-br from-[#e9eeee] via-[#eef2f2] to-[#e4ebec] py-4 md:py-5"
       }`}
     >
       <div
         ref={ref}
-        className="w-full px-3 md:px-4"
+        className="w-full px-3 md:px-3"
       >
-        {mode === "tracking" && (
-          <div className="mb-4 flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                setStep(firstStep);
-                setRun((current) => current + 1);
-              }}
-              disabled={!inView}
-              className="inline-flex items-center gap-2 rounded-xl border-2 border-[#004475] px-4 py-2 text-sm font-bold text-[#004475] transition hover:bg-[#004475]/5 disabled:opacity-40"
-            >
-              <RotateCcw className="h-4 w-4" /> Replay
-            </button>
-          </div>
-        )}
         {/* Stage: narrow photo column on the left, big upload screen on the right (full size from the start). */}
         {/* Vertical padding reserves the final (enlarged) height from the start, so the section never jumps. */}
-        <div className="relative mx-auto mt-3 w-full max-w-none py-[9.5%]">
+        <div
+          className={`relative mx-auto w-full max-w-none ${
+            mode === "tracking"
+              ? "mt-0"
+              : fillHeight
+                ? "mt-3 py-[22%] lg:py-[15%]"
+                : "mt-3 py-[4.5%]"
+          }`}
+        >
           <motion.div
-            className="relative aspect-[2.752] w-full"
+            className={`relative aspect-[2.752] w-full ${fillHeight ? "invisible" : ""}`}
             style={{ transformOrigin: "59% 50%" }}
             animate={
               step >= 14
@@ -682,17 +871,21 @@ export default function AiOrderPlacementDemo({
               ease,
             }}
           >
-            <div className="absolute right-0 top-0 h-full w-[82%] [container-type:inline-size]">
-              {/* ERP screen, slow fade-in */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={
-                  step >= 5
-                    ? { opacity: 1, scale: 1 }
-                    : { opacity: 0, scale: 0.98 }
-                }
-                transition={{ duration: step >= 5 ? 1.8 : 0, ease: "easeOut" }}
-                className="absolute inset-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_60px_-18px_rgba(0,68,117,0.4)]"
+            {/* Upload screen: the screenshot and everything drawn over it fade in as one piece */}
+            <motion.div
+              className="absolute right-0 top-0 h-full w-[82%] [container-type:inline-size]"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={
+                step >= 5
+                  ? { opacity: 1, scale: 1 }
+                  : { opacity: 0, scale: 0.98 }
+              }
+              transition={{ duration: step >= 5 ? 1.8 : 0, ease: "easeOut" }}
+            >
+              {/* ERP screen */}
+              <div
+                className="absolute inset-0 overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                style={{ boxShadow: mode === "order" ? ORDER_FLAT_SHADOW : TRACKING_SHADOW }}
               >
                 <Image
                   src="/images/ai-order/erp-empty.png"
@@ -702,7 +895,7 @@ export default function AiOrderPlacementDemo({
                   sizes="(min-width: 896px) 896px, 100vw"
                   className="h-full w-full"
                 />
-              </motion.div>
+              </div>
 
               {/* Heading of the upload screen, redrawn larger so it reads clearly */}
               <motion.div
@@ -714,9 +907,6 @@ export default function AiOrderPlacementDemo({
                   top: `${(14 / IMG_H) * 100}%`,
                   height: `${(48 / IMG_H) * 100}%`,
                 }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: step >= 5 ? 1 : 0 }}
-                transition={{ duration: step >= 5 ? 1.8 : 0, ease: "easeOut" }}
               >
                 <span className="whitespace-nowrap text-[1.7cqw] font-semibold tracking-tight text-slate-900">
                   Read an order from a {uploadType === "image" ? "photo" : "diagram"}
@@ -733,9 +923,6 @@ export default function AiOrderPlacementDemo({
                   top: `${(754 / IMG_H) * 100}%`,
                   height: `${(60 / IMG_H) * 100}%`,
                 }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: step >= 5 ? 1 : 0 }}
-                transition={{ duration: step >= 5 ? 1.8 : 0, ease: "easeOut" }}
               >
                 {/* Cancel */}
                 <motion.span
@@ -767,8 +954,13 @@ export default function AiOrderPlacementDemo({
                   animate={{
                     left: `${((step >= 12 ? 1490 : 1633) - 1380) / 4.92}%`,
                     width: `${(step >= 12 ? 376 : 233) / 4.92}%`,
+                    scale: step >= 13 ? [1, 0.94, 1] : 1,
                   }}
-                  transition={{ duration: step >= 12 ? 1 : 0, ease }}
+                  transition={{
+                    duration: step >= 12 ? 1 : 0,
+                    ease,
+                    scale: { duration: 0.3 },
+                  }}
                 >
                   <motion.span
                     key={step >= 12 ? "wo" : "up"}
@@ -802,9 +994,6 @@ export default function AiOrderPlacementDemo({
               <motion.div
                 aria-hidden
                 className="pointer-events-none absolute inset-0 z-10"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: step >= 5 ? 1 : 0 }}
-                transition={{ duration: step >= 5 ? 1.8 : 0, ease: "easeOut" }}
               >
                 <div
                   className="absolute bg-[#fbfcfd]"
@@ -980,32 +1169,27 @@ export default function AiOrderPlacementDemo({
                     animate={{
                       left: "88.5%",
                       top: "93%",
-                      scale: [1, 1, 0.85, 1],
+                      scale: step >= 13 ? [1, 0.82, 1] : 1,
                     }}
                     transition={{
                       left: { duration: 1, ease },
-                      scale: {
-                        delay: 1.3,
-                        duration: 0.4,
-                        times: [0, 0.3, 0.6, 1],
-                      },
+                      scale: { duration: 0.3 },
                     }}
                   >
                     <ArrowShapes />
                   </motion.svg>
-                  <motion.span
-                    className="pointer-events-none absolute left-[79.1%] top-[91.4%] z-20 h-[5.2%] w-[20%] rounded-lg border-2 border-slate-500"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: [0, 0, 1, 0], scale: [1, 1, 1, 1.35] }}
-                    transition={{
-                      duration: 1.9,
-                      delay: 1.2,
-                      times: [0, 0.6, 0.65, 1],
-                    }}
-                  />
+                  {/* 13 — click effect, together with the loader */}
+                  {step >= 13 && (
+                    <motion.span
+                      className="pointer-events-none absolute left-[79.1%] top-[91.4%] z-20 h-[5.2%] w-[20%] rounded-lg border-2 border-slate-500"
+                      initial={{ opacity: 1, scale: 1 }}
+                      animate={{ opacity: 0, scale: 1.35 }}
+                      transition={{ duration: 0.7, ease: "easeOut" }}
+                    />
+                  )}
                 </>
               )}
-            </div>
+            </motion.div>
             {/* The selected order source follows the existing reveal, scan, and extraction motion. */}
             <div className="absolute inset-0 z-10">
               {(mode === "tracking" || uploadType === "image") && (
@@ -1014,12 +1198,13 @@ export default function AiOrderPlacementDemo({
                   label="Text Dimensions Image"
                   hideLabel={step >= 4}
                   landed={step >= 6}
-                  fit={mode === "order" ? 1 : 0.64}
-                  imageFit={mode === "order" ? "contain" : "cover"}
+                  fit={1}
+                  flush
+                  imageFit="cover"
                   pose={
                     mode === "order"
                       ? step >= 6
-                        ? ORDER_UPLOAD_PANEL
+                        ? NOTE_ORDER_PANEL
                         : step >= 4
                           ? NOTE_LEFT
                           : NOTE_ROW
@@ -1071,14 +1256,26 @@ export default function AiOrderPlacementDemo({
           {mode === "order" && (
             <motion.div
               aria-hidden
-              className="pointer-events-none absolute bottom-[10%] left-[10%] z-0 h-[12%] w-[80%] rounded-[50%] bg-[#003366]/30 blur-2xl"
+              className="pointer-events-none absolute z-0 rounded-full blur-2xl"
+              style={{
+                left: "4%",
+                bottom: "-4%",
+                width: "92%",
+                height: "16%",
+                background:
+                  "radial-gradient(closest-side, rgba(96,190,255,0.75), rgba(29,143,225,0.35) 55%, transparent)",
+              }}
               initial={{ opacity: 0, scaleX: 0.82 }}
               animate={
-                step >= 15
-                  ? { opacity: 0.55, scaleX: 1.04 }
+                tilted
+                  ? { opacity: 0.8, scaleX: 1.04 }
                   : { opacity: 0, scaleX: 0.82 }
               }
-              transition={{ duration: 0.9, ease }}
+              transition={{
+                duration: 0.9,
+                delay: tilted && !reduce ? tiltTime * 0.7 : 0,
+                ease,
+              }}
             />
           )}
           <motion.div
@@ -1090,36 +1287,72 @@ export default function AiOrderPlacementDemo({
                 ? {
                     opacity: 1,
                     x: "0%",
-                      rotateY: mode === "order" && step >= 15 ? -20 : 0,
-                      rotateX: mode === "order" && step >= 15 ? 2 : 0,
-                    rotateZ: mode === "order" && step >= 15 ? -4 : 0,
-                      scale: 1,
-                      y: 0,
                   }
                 : {
                     opacity: 0,
                     x: "35%",
-                    rotateY: 0,
-                      rotateX: 0,
-                    rotateZ: 0,
-                    scale: 1,
-                      y: 0,
                   }
             }
             transition={{
-              duration:
-                mode === "order" && step >= 15
-                  ? 1.4
-                  : step >= 14
-                    ? 1.2
-                    : 0,
+              duration: step >= 14 ? 1.2 : 0,
               ease,
             }}
-            style={{ transformPerspective: 1000 }}
           >
+            {/* mirror reflection on the floor below the tilted screen */}
+            {mode === "order" && fillHeight && (
+              <div
+                ref={reflectRef}
+                className="absolute w-[96%]"
+                style={{ aspectRatio: "1919 / 945", transformOrigin: "0 0" }}
+              >
+                <motion.div
+                  aria-hidden
+                  className="absolute inset-0 overflow-hidden rounded-2xl [container-type:inline-size]"
+                  style={{
+                    maskImage: REFLECT_MASK,
+                    WebkitMaskImage: REFLECT_MASK,
+                    filter: "blur(1.5px)",
+                  }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: tilted ? 1 : 0 }}
+                  transition={{
+                    duration: tilted && !reduce ? 0.9 : 0,
+                    delay: tilted && !reduce ? tiltTime * 0.8 : 0,
+                    ease: "easeOut",
+                  }}
+                >
+                  <Image
+                    src="/images/ai-order/work-orders-full.png"
+                    alt=""
+                    width={1919}
+                    height={945}
+                    unoptimized
+                    className="block h-full w-full"
+                  />
+                  <OrdersTable step={15} />
+                </motion.div>
+              </div>
+            )}
             <div
-              className="relative w-[96%] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_32px_76px_-20px_rgba(0,68,117,0.5)] [container-type:inline-size]"
-              style={{ aspectRatio: "1919 / 945" }}
+              ref={panelRef}
+              className="relative w-[96%] shrink-0"
+              style={{ aspectRatio: "1919 / 945", transformOrigin: "0 0" }}
+            >
+            <motion.div
+              className="absolute inset-0 overflow-hidden border border-slate-200 bg-white [container-type:inline-size]"
+              style={{ borderRadius: "var(--panel-radius, 16px)" }}
+              initial={{
+                boxShadow: mode === "order" ? ORDER_FLAT_SHADOW : TRACKING_SHADOW,
+              }}
+              animate={{
+                boxShadow:
+                  mode === "tracking"
+                    ? TRACKING_SHADOW
+                    : tilted
+                      ? TILT_SHADOW
+                      : ORDER_FLAT_SHADOW,
+              }}
+              transition={{ duration: tiltTime, ease }}
             >
               {/* zoom layer: zooms toward the kebab dropdown so its items are easy to read */}
               <motion.div
@@ -1245,6 +1478,21 @@ export default function AiOrderPlacementDemo({
                   </>
                 )}
               </motion.div>
+              {/* glass sheen across the tilted screen */}
+              {mode === "order" && (
+                <motion.div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 z-40"
+                  style={{
+                    background:
+                      "linear-gradient(115deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 26%, transparent 40%, transparent 72%, rgba(120,190,255,0.14) 100%)",
+                  }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: tilted ? 1 : 0 }}
+                  transition={{ duration: tilted ? tiltTime : 0, ease }}
+                />
+              )}
+            </motion.div>
             </div>
           </motion.div>
 

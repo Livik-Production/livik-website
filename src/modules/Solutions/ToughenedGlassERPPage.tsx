@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, CheckCircle2, ScanBarcode, Layers, Unplug, Sparkles, Scissors, Cog, Drill, Droplets, Flame, Activity, ShoppingCart, Factory, Boxes, Receipt, ShieldCheck, BarChart3, BookOpenCheck, MessageCircle, Smartphone, Users, Target, Eye, TrendingUp, Building2, Warehouse, Store, ChevronDown, RotateCcw } from "lucide-react";
+import { ArrowRight, CheckCircle2, ScanBarcode, Layers, Unplug, Sparkles, Scissors, Cog, Drill, Droplets, Flame, Activity, ShoppingCart, Factory, Boxes, Receipt, ShieldCheck, BarChart3, BookOpenCheck, MessageCircle, Smartphone, Users, Target, Eye, TrendingUp, Building2, Warehouse, Store, ChevronDown, RotateCcw, CirclePlay } from "lucide-react";
 import { useCallback, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
@@ -302,13 +302,55 @@ const faqs = [
   { q: "How can I get a demo of Glass ERP?", a: "Contact Livik Tech to schedule a personalized Glass ERP demonstration. Our team can understand your factory requirements and demonstrate how the solution fits your manufacturing workflow." },
 ];
 
+// Same card treatment as the React.js service page
+const navyCard =
+  "border border-gray-300 bg-white shadow-[0_4px_20px_rgba(0,68,117,0.06)] transition-all duration-[450ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:border-[#1d8fe1] hover:bg-gradient-to-b hover:from-white hover:to-[#f4faff] hover:shadow-[0_8px_30px_rgba(0,68,117,0.28),0_0_0_1px_rgba(29,143,225,0.25),0_0_20px_rgba(29,143,225,0.35)]";
+
+// Dot grid overlay for the navy alternate sections
+const DotPattern = () => (
+  <div
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-0 opacity-10"
+    style={{
+      backgroundImage: "radial-gradient(#ffffff 0.5px, transparent 0.5px)",
+      backgroundSize: "24px 24px",
+    }}
+  />
+);
+
+// AI section: navy-to-blue gradient with a light behind the screen and a darker floor
+const aiSectionBackground = [
+  "linear-gradient(to bottom, transparent 62%, rgba(0,16,38,0.75) 100%)",
+  "radial-gradient(50% 65% at 76% 50%, rgba(51,168,217,0.42), transparent 70%)",
+  "radial-gradient(45% 60% at 8% 0%, rgba(29,143,225,0.3), transparent 70%)",
+  "linear-gradient(120deg, #001f42 0%, #003366 45%, #0b5c9e 100%)",
+].join(", ");
+
+// Hover glow and top gradient bar; the parent must be "group relative overflow-hidden"
+const CardHoverEffects = () => (
+  <>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(29,143,225,0.18)_0%,transparent_100%)] opacity-0 transition-opacity duration-[400ms] group-hover:opacity-100"
+    />
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#004475] via-[#1d8fe1] to-[#cfe6f7] transition-transform duration-[500ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-x-100"
+    />
+  </>
+);
+
 export default function ToughenedGlassERPPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [orderInputType, setOrderInputType] = useState<"image" | "diagram">("image");
   const [orderDemoComplete, setOrderDemoComplete] = useState(false);
   const [orderDemoAutoPlay, setOrderDemoAutoPlay] = useState(true);
   const [orderDemoReplayKey, setOrderDemoReplayKey] = useState(0);
+  const [trackingReplayKey, setTrackingReplayKey] = useState(0);
+  // After the demo plays, the text waits for the screen to start clearing its side.
+  const [orderTextDelay, setOrderTextDelay] = useState(0);
   const onOrderDemoComplete = useCallback(() => {
+    setOrderTextDelay(1.2);
     setOrderDemoComplete(true);
     setOrderDemoAutoPlay(false);
   }, []);
@@ -318,11 +360,22 @@ export default function ToughenedGlassERPPage() {
     setOrderDemoReplayKey((current) => current + 1);
   }, []);
   const selectOrderInput = (type: "image" | "diagram") => {
+    setOrderTextDelay(0);
     setOrderInputType(type);
     setOrderDemoComplete(true);
     setOrderDemoAutoPlay(false);
     setOrderDemoReplayKey((current) => current + 1);
   };
+  // Left text appears one line after another: slowly after the demo, quicker on a tab click.
+  const orderTextLine = (line: number) => ({
+    initial: { opacity: 0, x: -24, filter: "blur(8px)" },
+    animate: { opacity: 1, x: 0, filter: "blur(0px)" },
+    transition: {
+      duration: orderTextDelay ? 0.9 : 0.5,
+      delay: orderTextDelay + line * (orderTextDelay ? 0.4 : 0.1),
+      ease: "easeOut" as const,
+    },
+  });
   return (
     <main>
       <section className="relative isolate overflow-hidden bg-[#f3f8fe]">
@@ -339,7 +392,7 @@ export default function ToughenedGlassERPPage() {
         />
         <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/60 to-transparent lg:from-transparent lg:via-transparent" />
 
-        <div className="absolute inset-0 flex items-center -translate-y-3 lg:-translate-y-5">
+        <div className="absolute inset-0 flex items-center translate-y-0 lg:-translate-y-2">
           <div className="mx-auto w-full max-w-[1400px] px-6 md:px-10 lg:pl-3 xl:pl-3">
             <div className="max-w-2xl lg:max-w-xl xl:max-w-[560px]">
               <div className="mb-2 inline-flex items-center gap-2 rounded-md bg-[#eaf3ff] px-3 py-1.5 text-xs md:text-sm font-extrabold tracking-[0.08em] text-[#0057a5]">
@@ -434,11 +487,18 @@ export default function ToughenedGlassERPPage() {
         </div>
       </section> */}
 
-      <section className="bg-white py-6 md:py-8">
-        <div className="mx-auto max-w-7xl px-6 md:px-10">
+      <section
+        className="relative overflow-hidden border-b border-white/15 pt-6 pb-12 text-white md:pt-8 md:pb-12"
+        style={{ background: aiSectionBackground }}
+      >
+        <DotPattern />
+        <div className="relative z-10 mx-auto max-w-7xl px-6 md:px-10">
           <ScrollReveal className="mx-auto max-w-3xl text-center">
-            <h2 className="text-3xl md:text-4xl lg:text-4xl font-bold text-[#004475]">
-              AI-Powered Features for Modern Glass Manufacturers
+            <h2 className="text-3xl md:text-4xl lg:text-4xl font-bold text-white">
+              AI-Powered Features for{" "}
+              <span className="bg-gradient-to-r from-white to-sky-300 bg-clip-text text-transparent">
+                Modern Glass Manufacturers
+              </span>
             </h2>
           </ScrollReveal>
 
@@ -446,7 +506,7 @@ export default function ToughenedGlassERPPage() {
             <div
               role="tablist"
               aria-label="Order entry source"
-              className="flex w-fit flex-wrap justify-center gap-2 rounded-xl bg-slate-100 p-1.5"
+              className="flex w-fit flex-wrap justify-center gap-2 rounded-xl border border-white/20 bg-white/10 p-1.5 shadow-lg backdrop-blur-md"
               onKeyDown={(event) => {
                 if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
                 event.preventDefault();
@@ -469,8 +529,8 @@ export default function ToughenedGlassERPPage() {
                 onClick={() => selectOrderInput("image")}
                 className={`rounded-lg px-4 py-2 text-sm font-bold transition ${
                   orderInputType === "image"
-                    ? "bg-[#004475] text-white shadow"
-                    : "text-[#004475] hover:bg-white"
+                    ? "bg-white text-[#003366] shadow"
+                    : "text-white hover:bg-white/15"
                 }`}
               >
                 Handwritten Image
@@ -485,8 +545,8 @@ export default function ToughenedGlassERPPage() {
                 onClick={() => selectOrderInput("diagram")}
                 className={`rounded-lg px-4 py-2 text-sm font-bold transition ${
                   orderInputType === "diagram"
-                    ? "bg-[#004475] text-white shadow"
-                    : "text-[#004475] hover:bg-white"
+                    ? "bg-white text-[#003366] shadow"
+                    : "text-white hover:bg-white/15"
                 }`}
               >
                 Glass Diagram
@@ -495,7 +555,7 @@ export default function ToughenedGlassERPPage() {
             <button
               type="button"
               onClick={onOrderDemoReplay}
-              className="inline-flex items-center gap-2 rounded-xl border-2 border-[#004475] px-4 py-2 text-sm font-bold text-[#004475] transition hover:bg-[#004475]/5"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/50 bg-white/10 px-4 py-2 text-sm font-bold text-white shadow-lg backdrop-blur-md transition hover:bg-white/20"
             >
               <RotateCcw className="h-4 w-4" /> Replay
             </button>
@@ -503,8 +563,7 @@ export default function ToughenedGlassERPPage() {
 
           {/* Feature 1 */}
           <div className="mt-4">
-            <motion.div
-              layout
+            <div
               id="order-feature-panel"
               role="tabpanel"
               aria-labelledby={
@@ -514,58 +573,50 @@ export default function ToughenedGlassERPPage() {
               className={`grid items-stretch gap-6 ${
                 orderDemoComplete ? "lg:grid-cols-[0.95fr_1.05fr]" : "grid-cols-1"
               }`}
-              transition={{ layout: { duration: 1.4, ease: "easeInOut" } }}
             >
               <AnimatePresence mode="wait">
                 {orderDemoComplete && (
                   <motion.div
                     key={orderInputType}
-                    layout
-                    initial={{ opacity: 0, x: -24, filter: "blur(8px)" }}
-                    animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
                     exit={{ opacity: 0, x: -16, filter: "blur(6px)" }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
+                    transition={{ duration: 0.5, ease: "easeOut" }}
                     className="min-w-0 p-6 md:p-8"
                   >
-                    <div className="flex items-start gap-4">
-                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#004475] text-lg font-bold text-white">1</span>
-                      <h3 className="text-2xl font-bold leading-snug text-[#004475] md:text-3xl">
+                    <motion.div {...orderTextLine(0)} className="flex items-start gap-4">
+                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-[#003366]">1</span>
+                      <h3 className="text-2xl font-bold leading-snug text-white md:text-3xl">
                         {orderInputType === "image"
                           ? "Convert Handwritten Orders into Digital Orders"
                           : "Convert Glass Drawings into Digital Orders"}
                       </h3>
-                    </div>
-                    <p className="mt-4 text-base font-semibold text-[#003366]">
+                    </motion.div>
+                    <motion.p {...orderTextLine(1)} className="mt-4 text-base font-semibold text-white">
                       {orderInputType === "image"
                         ? "Stop manually entering glass dimensions from handwritten customer enquiry sheets."
                         : "Turn glass sketches and technical drawings into structured order data."}
-                    </p>
-                    <p className="mt-3 text-base leading-relaxed text-[#506478]">
+                    </motion.p>
+                    <motion.p {...orderTextLine(2)} className="mt-3 text-base leading-relaxed text-blue-100">
                       {orderInputType === "image"
                         ? "Upload or capture a photo of a handwritten glass size sheet. AI extracts dimensions, thickness and quantities into digital order details for review."
                         : "Upload a glass diagram or door sketch. AI extracts dimensions and relevant specifications, turning visual details into structured digital order data for review."}
-                    </p>
+                    </motion.p>
                     <ul className="mt-5 space-y-2.5">
-                      {(orderInputType === "image" ? imageOrderPoints : diagramOrderPoints).map((point) => (
-                        <li key={point} className="flex items-start gap-3 text-[15px] font-medium text-[#003366]">
-                          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+                      {(orderInputType === "image" ? imageOrderPoints : diagramOrderPoints).map((point, i) => (
+                        <motion.li key={point} {...orderTextLine(3 + i)} className="flex items-start gap-3 text-[15px] font-medium text-white">
+                          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-sky-300" />
                           {point}
-                        </li>
+                        </motion.li>
                       ))}
                     </ul>
-                    <p className="mt-5 rounded-xl border-l-4 border-[#1d8fe1] px-4 py-3 font-semibold text-[#004475]">
+                    <motion.p {...orderTextLine(8)} className="mt-5 rounded-xl border border-l-4 border-white/20 border-l-sky-300 bg-white/10 px-4 py-3 font-semibold text-white shadow-lg backdrop-blur-md">
                       {orderInputType === "image"
                         ? "Spend less time entering data and more time serving your customers."
                         : "Turn drawing specifications into reviewable digital orders with less manual entry."}
-                    </p>
+                    </motion.p>
                   </motion.div>
                 )}
               </AnimatePresence>
-              <motion.div
-                layout
-                className={`min-w-0 ${orderDemoComplete ? "flex" : ""}`}
-                transition={{ layout: { duration: 1.4, ease: "easeInOut" } }}
-              >
+              <div className={`min-w-0 ${orderDemoComplete ? "flex" : ""}`}>
                 <AiOrderPlacementDemo
                   key={`${orderInputType}-${orderDemoReplayKey}`}
                   uploadType={orderInputType}
@@ -573,31 +624,31 @@ export default function ToughenedGlassERPPage() {
                   fillHeight={orderDemoComplete}
                   onComplete={onOrderDemoComplete}
                 />
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Feature 2 */}
-      <section className="bg-slate-200 py-14 md:py-16">
-        <div className="mx-auto max-w-7xl px-6 md:px-10">
+      <section className="relative overflow-hidden bg-[#004475] text-white py-12 md:py-12">
+        <DotPattern />
+        <div className="relative z-10 mx-auto max-w-7xl px-6 md:px-10">
           <ScrollReveal className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#004475] text-lg font-bold text-white">2</span>
-            <h3 className="mt-3 text-3xl md:text-4xl font-bold text-[#004475]">
+            <h3 className="mt-3 text-3xl md:text-4xl font-bold text-white">
               Barcode-Based Glass Production Tracking
             </h3>
-            <p className="mt-4 text-lg font-semibold text-[#003366]">
+            <p className="mt-4 text-lg font-semibold text-blue-50">
               Know exactly where every glass piece is in your manufacturing process.
             </p>
-            <p className="mt-3 text-base leading-relaxed text-[#506478]">
+            <p className="mt-3 text-base leading-relaxed text-blue-100">
               Glass ERP provides barcode-based production tracking across different manufacturing stages. Generate and scan barcodes to track individual glass pieces from cutting to final dispatch.
             </p>
-            <p className="mt-5 text-lg font-bold text-[#004475]">Track production stages such as:</p>
+            <p className="mt-5 text-lg font-bold text-white">Track production stages such as:</p>
           </ScrollReveal>
 
           <div className="relative mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-7">
-            <div className="absolute left-[7%] right-[7%] top-7 hidden h-0.5 bg-gray-300 lg:block" />
+            <div className="absolute left-[7%] right-[7%] top-7 hidden h-0.5 bg-white/30 lg:block" />
             {barcodeStages.map((s, i) => (
               <motion.div
                 key={s.name}
@@ -607,41 +658,50 @@ export default function ToughenedGlassERPPage() {
                 transition={{ delay: 0.08 * i, duration: 0.4 }}
                 className="relative flex flex-col items-center text-center"
               >
-                <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border-4 border-slate-200 bg-[#004475] text-white shadow-md">
+                <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border-4 border-[#004475] bg-white text-[#004475] shadow-md">
                   <s.icon size={24} />
                 </div>
-                <p className="mt-3 text-xs font-bold tracking-widest text-gray-500">STEP {i + 1}</p>
-                <h4 className="mt-1 text-base font-bold text-[#004475]">{s.name}</h4>
+                <p className="mt-3 text-xs font-bold tracking-widest text-[#7dd3fc]">STEP {i + 1}</p>
+                <h4 className="mt-1 text-base font-bold text-white">{s.name}</h4>
               </motion.div>
             ))}
           </div>
 
           <ScrollReveal className="mx-auto mt-10 max-w-3xl">
-            <p className="flex items-start gap-4 rounded-2xl border border-gray-300 bg-white p-5 text-[#506478] shadow-[0_4px_20px_rgba(0,68,117,0.06)]">
+            <div className={`group relative flex items-start gap-4 overflow-hidden rounded-2xl p-5 text-[#506478] ${navyCard}`}>
+              <CardHoverEffects />
               <ScanBarcode className="mt-0.5 h-6 w-6 shrink-0 text-[#1d8fe1]" />
               Every production movement updates the corresponding job status, providing better traceability and reducing manual production tracking.
-            </p>
+            </div>
           </ScrollReveal>
         </div>
       </section>
 
       {/* Feature 3 */}
-      <section className="bg-white py-14 md:py-16">
+      <section className="bg-white py-12 md:py-12">
         <div className="mx-auto max-w-[1600px] px-6 md:px-10">
           <ScrollReveal className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#004475] text-lg font-bold text-white">3</span>
             <h3 className="mt-3 text-3xl md:text-4xl font-bold text-[#004475]">
               Live Order Progress Tracking
             </h3>
-            <p className="mt-4 text-lg font-semibold text-[#003366]">
-              Know the exact production status of every customer order.
-            </p>
+            <div className="mt-4 flex items-center justify-center gap-2 text-lg font-semibold text-[#003366]">
+              <span>Know the exact production status of every customer order.</span>
+              <button
+                type="button"
+                aria-label="Start Live Order Progress Tracking animation"
+                title="Start animation"
+                onClick={() => setTrackingReplayKey((current) => current + 1)}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#004475] bg-white text-[#004475] transition hover:scale-105 hover:bg-[#edf5fb]"
+              >
+                <CirclePlay className="h-5 w-5" strokeWidth={2} />
+              </button>
+            </div>
             <p className="mt-3 text-base leading-relaxed text-[#506478]">
               Get a complete view of order completion through overall progress percentages and individual production-stage percentages.
             </p>
           </ScrollReveal>
 
-          <div className="mx-auto mt-10 max-w-3xl rounded-3xl border border-gray-300 bg-gradient-to-b from-white to-[#f3f8fe] p-6 shadow-[0_10px_40px_-12px_rgba(0,68,117,0.18)] md:p-8">
+          {/* <div className="mx-auto mt-10 max-w-3xl rounded-3xl border border-gray-300 bg-gradient-to-b from-white to-[#f3f8fe] p-6 shadow-[0_10px_40px_-12px_rgba(0,68,117,0.18)] md:p-8">
             <p className="text-sm font-bold tracking-widest text-[#1d8fe1]">For example:</p>
             <div className="mt-5 space-y-4">
               {productionStages.map((s, i) => (
@@ -670,9 +730,13 @@ export default function ToughenedGlassERPPage() {
                 </div>
               ))}
             </div>
-          </div>
+          </div> */}
 
-          <div className="mx-auto mt-8 grid max-w-5xl gap-5 md:grid-cols-3">
+         
+
+          <AiOrderPlacementDemo key={trackingReplayKey} mode="tracking" />
+
+           <div className="mx-auto mt-8 grid max-w-5xl gap-5 md:grid-cols-3">
             {liveProgressNotes.map((n) => (
               <ScrollReveal key={n.text}>
                 <div className="flex h-full gap-4 rounded-2xl border border-gray-300 bg-white p-5 shadow-[0_4px_20px_rgba(0,68,117,0.06)] transition-all duration-[450ms] hover:-translate-y-[8px] hover:border-[#1d8fe1]">
@@ -684,8 +748,6 @@ export default function ToughenedGlassERPPage() {
               </ScrollReveal>
             ))}
           </div>
-
-          <AiOrderPlacementDemo mode="tracking" />
         </div>
       </section>
       {moreFeatures.map((f, i) => {
@@ -694,23 +756,25 @@ export default function ToughenedGlassERPPage() {
         const flip = i % 2 === 1;
         const lastAfter = f.after.length - 1;
         return (
-          <section key={f.title} className={`${dark ? "bg-slate-200" : "bg-white"} py-14 md:py-16`}>
-            <div className="mx-auto max-w-7xl px-6 md:px-10">
+          <section key={f.title} className={`${dark ? "relative overflow-hidden bg-[#004475] text-white" : "bg-white"} py-12 md:py-12`}>
+            {dark && <DotPattern />}
+            <div className="relative z-10 mx-auto max-w-7xl px-6 md:px-10">
               <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-12">
                 <ScrollReveal className={flip ? "lg:order-2" : ""}>
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#004475] text-lg font-bold text-white">{n}</span>
+                    {/* <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#004475] text-lg font-bold text-white">{n}</span> */}
                    
                   </div>
-                  <h3 className="mt-4 text-2xl font-bold leading-snug text-[#004475] md:text-3xl">{f.title}</h3>
-                  <p className="mt-4 text-lg font-semibold text-[#003366]">{f.tagline}</p>
+                  <h3 className={`mt-4 text-2xl font-bold leading-snug md:text-3xl ${dark ? "text-white" : "text-[#004475]"}`}>{f.title}</h3>
+                  <p className={`mt-4 text-lg font-semibold ${dark ? "text-blue-50" : "text-[#003366]"}`}>{f.tagline}</p>
                   {f.intro.map((p) => (
-                    <p key={p} className="mt-3 text-base leading-relaxed text-[#506478]">{p}</p>
+                    <p key={p} className={`mt-3 text-base leading-relaxed ${dark ? "text-blue-100" : "text-[#506478]"}`}>{p}</p>
                   ))}
                 </ScrollReveal>
 
                 <ScrollReveal className={flip ? "lg:order-1" : ""}>
-                  <div className="rounded-3xl border border-gray-300 bg-white p-6 shadow-[0_10px_40px_-12px_rgba(0,68,117,0.18)] md:p-8">
+                  <div className={`rounded-3xl p-6 md:p-8 ${dark ? `group relative overflow-hidden hover:-translate-y-[10px] ${navyCard}` : "border border-gray-300 bg-white shadow-[0_10px_40px_-12px_rgba(0,68,117,0.18)]"}`}>
+                    {dark && <CardHoverEffects />}
                     {f.lead && <p className="text-base font-bold text-[#004475]">{f.lead}</p>}
                     <ul className={`${f.lead ? "mt-4" : ""} space-y-3`}>
                       {f.items.map((it) => (
@@ -723,9 +787,9 @@ export default function ToughenedGlassERPPage() {
                   </div>
                   {f.after.map((p, j) =>
                     j === lastAfter ? (
-                      <p key={p} className="mt-5 rounded-xl border-l-4 border-[#1d8fe1] bg-blue-50/60 px-4 py-3 font-semibold text-[#004475]">{p}</p>
+                      <p key={p} className={`mt-5 rounded-xl border-l-4 px-4 py-3 font-semibold ${dark ? "border-[#7dd3fc] bg-white/10 text-white" : "border-[#1d8fe1] bg-blue-50/60 text-[#004475]"}`}>{p}</p>
                     ) : (
-                      <p key={p} className="mt-5 text-base leading-relaxed text-[#506478]">{p}</p>
+                      <p key={p} className={`mt-5 text-base leading-relaxed ${dark ? "text-blue-100" : "text-[#506478]"}`}>{p}</p>
                     )
                   )}
                 </ScrollReveal>
@@ -735,16 +799,17 @@ export default function ToughenedGlassERPPage() {
         );
       })}
 
-      <section className="bg-slate-200 py-14 md:py-16">
-        <div className="mx-auto max-w-7xl px-6 md:px-10">
+      <section className="relative overflow-hidden bg-[#004475] text-white py-14 md:py-16">
+        <DotPattern />
+        <div className="relative z-10 mx-auto max-w-7xl px-6 md:px-10">
           <ScrollReveal className="mx-auto max-w-3xl text-center">
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-[#004475]">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white">
               Why Choose Livik Tech&apos;s Glass Manufacturing ERP?
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-[#506478] md:text-lg">
+            <p className="mt-5 text-base leading-relaxed text-blue-100 md:text-lg">
               Choosing the right ERP is an important decision for any manufacturing business. Your software should understand your production process, not just your accounting requirements.
             </p>
-            <p className="mt-3 text-base font-semibold text-[#003366] md:text-lg">
+            <p className="mt-3 text-base font-semibold text-blue-50 md:text-lg">
               Glass ERP is designed around the operational needs of toughened glass manufacturers.
             </p>
           </ScrollReveal>
@@ -757,13 +822,16 @@ export default function ToughenedGlassERPPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.08 * i, duration: 0.45 }}
-                className="rounded-2xl border border-gray-300 bg-white p-6 shadow-[0_4px_20px_rgba(0,68,117,0.06)] transition-all duration-[450ms] hover:-translate-y-[10px] hover:border-[#1d8fe1]"
+                className="h-full"
               >
-                <div className="wc-icon-tile">
-                  <w.icon size={24} />
+                <div className={`group relative h-full overflow-hidden rounded-2xl p-6 hover:-translate-y-[10px] ${navyCard}`}>
+                  <CardHoverEffects />
+                  <div className="wc-icon-tile relative z-10">
+                    <w.icon size={24} />
+                  </div>
+                  <h3 className="relative z-10 mt-5 text-lg font-bold leading-snug text-[#004475]">{w.title}</h3>
+                  <p className="relative z-10 mt-2 text-sm leading-relaxed text-[#506478]">{w.desc}</p>
                 </div>
-                <h3 className="mt-5 text-lg font-bold leading-snug text-[#004475]">{w.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#506478]">{w.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -807,7 +875,8 @@ export default function ToughenedGlassERPPage() {
           </ScrollReveal>
         </div>
       </section>
-      <section className="bg-slate-200 py-14 md:py-16">
+      <section className="relative overflow-hidden bg-[#004475] text-white py-14 md:py-16">
+        <DotPattern />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -822,9 +891,9 @@ export default function ToughenedGlassERPPage() {
             }),
           }}
         />
-        <div className="mx-auto max-w-4xl px-6 md:px-10">
+        <div className="relative z-10 mx-auto max-w-4xl px-6 md:px-10">
           <div className="text-center">
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-[#004475]">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white">
               Frequently Asked Questions – Glass ERP Software
             </h2>
           </div>
@@ -871,7 +940,7 @@ export default function ToughenedGlassERPPage() {
           </div>
         </div>
       </section>
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#003366] via-[#004475] to-[#0b5370] px-4 py-16 text-center text-white md:px-8 md:py-20">
+      <section className="relative overflow-hidden border-t border-white/15 bg-gradient-to-br from-[#003366] via-[#004475] to-[#0b5370] px-4 py-16 text-center text-white md:px-8 md:py-20">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px]" />
         <motion.div
           initial={{ opacity: 0, y: 24 }}
