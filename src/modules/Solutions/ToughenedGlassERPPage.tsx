@@ -806,7 +806,7 @@ export default function ToughenedGlassERPPage() {
         );
       })}
 
-      <section className="relative overflow-hidden bg-[#004475] text-white py-14 md:py-16">
+      {/* <section className="relative overflow-hidden bg-[#004475] text-white py-14 md:py-16">
         <DotPattern />
         <div className="relative z-10 mx-auto max-w-7xl px-6 md:px-10">
           <ScrollReveal className="mx-auto max-w-3xl text-center">
@@ -843,18 +843,19 @@ export default function ToughenedGlassERPPage() {
             ))}
           </div>
         </div>
-      </section>
+      </section> */}
 
-      <section className="bg-white py-14 md:py-16">
-        <div className="mx-auto max-w-7xl px-6 md:px-10">
+      <section className="relative overflow-hidden bg-[#004475] text-white py-14 md:py-16">
+        <DotPattern />
+        <div className="relative z-10 mx-auto max-w-7xl px-6 md:px-10">
           <ScrollReveal className="mx-auto max-w-3xl text-center">
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-[#004475]">
-              Who Can Benefit from Glass ERP?
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white">
+              Who Can Benefit from Our ERP?
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-[#506478] md:text-lg">
+            <p className="mt-5 text-base leading-relaxed text-blue-100 md:text-lg">
               Glass ERP is designed for businesses involved in toughened glass manufacturing and processing.
             </p>
-            <p className="mt-3 text-base font-semibold text-[#003366] md:text-lg">It is particularly suitable for:</p>
+            <p className="mt-3 text-base font-semibold text-blue-50 md:text-lg">It is particularly suitable for:</p>
           </ScrollReveal>
 
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -876,14 +877,13 @@ export default function ToughenedGlassERPPage() {
           </div>
 
           <ScrollReveal className="mx-auto mt-10 max-w-3xl">
-            <p className="rounded-xl border-l-4 border-[#1d8fe1] bg-blue-50/60 px-5 py-4 text-center font-semibold text-[#004475]">
+            <p className="rounded-xl border-l-4 border-[#7dd3fc] bg-white/10 px-5 py-4 text-center font-semibold text-white">
               Whether you are managing a growing glass processing unit or an established manufacturing facility, Glass ERP helps bring your business operations under better control.
             </p>
           </ScrollReveal>
         </div>
       </section>
-      <section className="relative overflow-hidden bg-[#004475] text-white py-14 md:py-16">
-        <DotPattern />
+      <section className="bg-white py-14 md:py-16">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -900,7 +900,7 @@ export default function ToughenedGlassERPPage() {
         />
         <div className="relative z-10 mx-auto max-w-4xl px-6 md:px-10">
           <div className="text-center">
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-[#004475]">
               Frequently Asked Questions – Glass ERP Software
             </h2>
           </div>
