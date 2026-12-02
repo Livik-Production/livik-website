@@ -2211,3 +2211,18 @@
 .animate-marquee-reverse:hover {
   animation-play-state: paused;
 }
+
+/* Glass shine: one left-to-right sweep (0.8s), then rests until the next cycle */
+@keyframes glassSweep {
+  0% {
+    background-position: 100% 50%;
+  }
+  40%,
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.glass-sweep-text {
+  animation: glassSweep 2s ease-in-out infinite;
+}

@@ -384,56 +384,58 @@ export default function ToughenedGlassERPPage() {
   });
   return (
     <main>
-      <section className="relative isolate overflow-hidden bg-[#f3f8fe]">
-        {/* Image sets the section height on desktop so nothing is cropped */}
+      <section className="relative isolate flex flex-col overflow-hidden bg-[#f3f8fe] lg:block">
+        {/* Phones/tablets: text first, full image below. Desktop: image sets the section height and the text sits over its faded left side. */}
         <Image
-          src="/images/glass-erp-hero-v2.png"
+          src="/images/glass-erp-hero-hd.webp"
           alt="Livik Tech Glass Manufacturing ERP: AI order entry, glass cutting, production tracking, quality control and dispatch in a toughened glass factory"
-          width={1672}
-          height={941}
+          width={3344}
+          height={1882}
           unoptimized
           priority
           sizes="(min-width: 1024px) 80vw, 100vw"
-          className="w-full h-auto min-h-[520px] object-cover object-right lg:min-h-0 lg:h-[617px] lg:w-[80%] lg:ml-auto lg:object-cover lg:object-right lg:translate-x-[10px] lg:[mask-image:linear-gradient(to_right,transparent,black_8%)]"
+          className="order-last h-auto w-full [mask-image:linear-gradient(to_bottom,transparent,black_14%)] lg:order-none lg:h-[617px] lg:w-[80%] lg:ml-auto lg:object-cover lg:object-right lg:translate-x-[10px] lg:-translate-y-[24px] lg:origin-right lg:scale-[0.72] xl:scale-[0.92] lg:[mask-image:linear-gradient(to_right,transparent,black_8%),linear-gradient(to_bottom,transparent,black_5%,black_95%,transparent)] lg:[mask-composite:intersect]"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/60 to-transparent lg:from-transparent lg:via-transparent" />
-
-        <div className="absolute inset-0 flex items-center translate-y-0 lg:-translate-y-2">
-          <div className="mx-auto w-full max-w-[1400px] px-6 md:px-10 lg:pl-3 xl:pl-3">
-            <div className="max-w-2xl lg:max-w-xl xl:max-w-[560px]">
-              <div className="mb-2 inline-flex items-center gap-2 rounded-md bg-[#eaf3ff] px-3 py-1.5 text-xs md:text-sm font-extrabold tracking-[0.08em] text-[#0057a5]">
-                <Sparkles className="h-4 w-4 fill-[#33a8d9] text-[#33a8d9]" />
-                AI-POWERED
+        <div className="relative pt-8 pb-2 md:pt-12 lg:absolute lg:inset-0 lg:flex lg:items-center lg:py-0 lg:-translate-y-2">
+          <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-6 md:px-10 lg:pr-6 lg:pl-[max(12px,calc(32px_-_max(0px,(100vw_-_1400px)/2)))]">
+            <div className="max-w-2xl lg:max-w-[440px] xl:max-w-[560px]">
+              {/* Blue "glass" text: a light reflection sweeps across once every 2s, no background */}
+              <div className="group relative mb-1 inline-flex items-center gap-2 overflow-hidden py-1.5">
+                <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent group-hover:animate-[shimmer_2s_infinite]" />
+                <Sparkles className="relative z-10 h-4 w-4 fill-[#0472f5] text-[#0472f5]" />
+                <span className="relative z-10 bg-[linear-gradient(110deg,#004fb8_0%,#0472f5_38%,#a9d6ff_50%,#0472f5_62%,#004fb8_100%)] bg-[length:250%_100%] bg-clip-text text-xs font-bold tracking-[0.08em] text-transparent drop-shadow-[0_1px_1px_rgba(4,114,245,0.3)] animate-[glassSweep_2s_ease-in-out_infinite] md:text-sm">
+                  AI-POWERED
+                </span>
               </div>
-              <h1 className="text-3xl md:text-4xl xl:text-[40px] font-extrabold leading-[1.08] tracking-[-0.02em] text-[#003366] lg:whitespace-nowrap">
-                TOUGHENED GLASS ERP
+              <h1 className={`text-[28px] sm:text-3xl md:text-4xl xl:text-[40px] font-extrabold leading-[1.08] tracking-[-0.02em] text-[#0d2539] sm:whitespace-nowrap`}>
+                TOUGHENED GLASS <span className="bg-gradient-to-r from-[#004475] to-[#1d8fe1] bg-clip-text text-transparent">ERP</span>
               </h1>
-              <h2 className="mt-3 text-base md:text-lg xl:text-lg font-bold leading-snug text-[#004475]">
+              <h2 className="mt-3 text-base md:text-lg xl:text-lg font-bold leading-snug text-[#0b2238]">
                 Smarter Orders. Intelligent Production. Complete Visibility.
               </h2>
-              <p className="mt-2 text-sm xl:text-[15px] leading-relaxed text-[#506478]">
+              <p className="mt-2 text-sm xl:text-[15px] leading-relaxed text-[#223347]">
                 A next-generation ERP platform designed for toughened glass manufacturers and processors.
               </p>
-              <ul className="mt-3 grid gap-2.5 text-sm xl:text-[15px] font-semibold text-[#003366]">
+              <ul className="mt-3.5 grid gap-3 text-sm xl:text-[15px] font-semibold text-[#0d1726]">
                 {[
                   "AI-Powered Order Entry",
                   "Bulk Quotation in Seconds",
-                  "Barcode-Based Tracking",
                   "Real-Time Order Status",
+                  "Barcode-Based Production Tracking",
                   "Smart Inventory & Dispatch Management",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#33a8d9]" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0b70f5]" />
                     {item === "Smart Inventory & Dispatch Management" ? (
                       <span>
                         Smart Inventory &amp;
-                        <br />
+                        
                         Dispatch Management
                       </span>
                     ) : item === "Barcode-Based Production Tracking" ? (
                       <span>
                         Barcode-Based
-                        <br />
+                        
                         Production Tracking
                       </span>
                     ) : (
@@ -442,24 +444,27 @@ export default function ToughenedGlassERPPage() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 max-w-[520px] translate-y-[7px] text-base md:text-lg xl:text-lg font-bold leading-snug text-[#004475]">
-                Bring intelligence to every stage of your glass
-                <br />
-                manufacturing process.
-              </p>
-              <div className="mt-4 flex translate-y-[4px] flex-wrap gap-3">
+              <div className="mt-5 flex max-w-[520px] translate-y-[7px] gap-3.5">
+                <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-[#0076f6]" />
+                <p className="text-base md:text-lg xl:text-lg font-bold leading-snug text-[#0c253c]">
+                  Bring intelligence to every stage of your{" "}
+                  <br className="hidden sm:block" />
+                  glass manufacturing process.
+                </p>
+              </div>
+              <div className="mt-6 flex translate-y-[4px] flex-wrap gap-3">
                 <Link
                   href="/contact?service=Glass%20Manufacturing%20ERP"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#004475] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#003366]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#004475] px-5 py-2 text-[15px] font-bold text-white transition hover:bg-[#003366]"
                 >
-                  Book a Free Demo <ArrowRight size={16} />
+                  Book a Free Demo <ArrowRight size={14} />
                 </Link>
-                {/* <Link
+                <Link
                   href="/contact"
-                  className="inline-flex items-center rounded-xl border-2 border-[#004475] bg-white/70 px-6 py-3 font-bold text-[#004475] backdrop-blur-sm transition hover:bg-white/90"
+                  className="inline-flex items-center rounded-lg border-2 border-[#004475] bg-white/70 px-5 py-2 text-[15px] font-bold text-[#004475] backdrop-blur-sm transition hover:bg-white/90"
                 >
-                  Talk to Our Glass ERP Expert
-                </Link> */}
+                  Talk to Our Expert
+                </Link>
               </div>
             </div>
           </div>
