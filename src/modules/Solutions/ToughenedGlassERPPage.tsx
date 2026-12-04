@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, CheckCircle2, ScanBarcode, Layers, Unplug, Sparkles, Scissors, Cog, Drill, Droplets, Flame, Activity, ShoppingCart, Factory, Boxes, Receipt, ShieldCheck, BarChart3, BookOpenCheck, MessageCircle, Smartphone, Users, Target, Eye, TrendingUp, Building2, Warehouse, Store, ChevronDown, RotateCcw, CirclePlay } from "lucide-react";
+import { ArrowRight, CheckCircle2, ScanBarcode, Layers, Unplug, Sparkles, Scissors, Cog, Drill, Droplets, Flame, Activity, ShoppingCart, Factory, Boxes, Receipt, ShieldCheck, BarChart3, BookOpenCheck, MessageCircle, Smartphone, Users, Target, Eye, TrendingUp, Building2, Warehouse, Store, ChevronDown, CirclePlay } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
@@ -466,12 +466,16 @@ export default function ToughenedGlassERPPage() {
                 >
                   Book a Free Demo <ArrowRight size={14} />
                 </Link>
-                <Link
-                  href="/contact"
+                {/* Opens the same WhatsApp chat as the floating WhatsApp button */}
+                <a
+                  href="https://wa.me/918220907614"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Chat with our expert on WhatsApp"
                   className="inline-flex items-center rounded-lg border-2 border-[#004475] bg-white/70 px-5 py-2 text-[15px] font-bold text-[#004475] backdrop-blur-sm transition hover:bg-white/90"
                 >
                   Talk to Our Expert
-                </Link>
+                </a>
               </div>
             </div>
           </div>
@@ -572,10 +576,12 @@ export default function ToughenedGlassERPPage() {
             </div>
             <button
               type="button"
+              aria-label="Play the order animation again"
+              title="Start animation"
               onClick={onOrderDemoReplay}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/50 bg-white/10 px-4 py-2 text-sm font-bold text-white shadow-lg backdrop-blur-md transition hover:bg-white/20"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#004475] bg-white text-[#004475] transition hover:scale-105 hover:bg-[#edf5fb]"
             >
-              <RotateCcw className="h-4 w-4" /> Replay
+              <CirclePlay className="h-5 w-5" strokeWidth={2} />
             </button>
           </div>
 

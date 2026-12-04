@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Mail, Phone, MapPin, ArrowRight, CheckCircle, CheckCircle2 } from "lucide-react";
+import { Mail, Phone, MapPin, ArrowRight, CheckCircle, CheckCircle2, BriefcaseBusiness } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import emailjs from "emailjs-com";
 import { motion } from "framer-motion";
@@ -304,7 +304,7 @@ export default function ContactPage() {
                               htmlFor="name"
                               className="text-lg font-medium text-[#1a1a1a] ml-1"
                             >
-                              Your name
+                              Your name :
                             </Label>
                             <Input
                               id="name"
@@ -323,7 +323,7 @@ export default function ContactPage() {
                               htmlFor="email"
                               className="text-lg font-medium text-[#1a1a1a] ml-1"
                             >
-                              Your work email
+                              Your work email :
                             </Label>
                             <Input
                               id="email"
@@ -343,7 +343,7 @@ export default function ContactPage() {
                               htmlFor="whatsapp"
                               className="text-lg font-medium text-[#1a1a1a] ml-1"
                             >
-                              Your WhatsApp Number (Optional)
+                              Your WhatsApp Number (Optional) :
                             </Label>
                             <Input
                               id="whatsapp"
@@ -394,7 +394,7 @@ export default function ContactPage() {
                               htmlFor="message"
                               className="text-lg font-medium text-[#1a1a1a] ml-1"
                             >
-                              Additional Details
+                              Additional Details :
                             </Label>
                             <Textarea
                               id="message"
@@ -518,7 +518,7 @@ export default function ContactPage() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
                   {/* Left Column: Office Cards */}
-                  <div className="md:col-span-7 space-y-6 order-1">
+                  <div className="md:col-span-7 xl:col-span-6 space-y-6 order-1">
                     {/* India Office Card */}
                     <div className="relative overflow-hidden rounded-[1.5rem] border border-gray-200 p-5 group bg-white hover:border-[#33a8d9]/30 transition-all duration-300">
                       <div className="relative z-10">
@@ -615,7 +615,7 @@ export default function ContactPage() {
                   </div>
 
                   {/* Right Column: Contact Methods */}
-                  <div className="md:col-span-5 flex flex-col gap-5 items-start justify-center order-2 md:pl-10">
+                  <div className="md:col-span-5 xl:col-span-6 flex flex-col gap-5 items-start justify-center order-2 min-w-0 md:pl-0 xl:pl-6">
                     {/* Call Section */}
                     <div className="space-y-2">
                       <div className="flex items-center gap-3">
@@ -645,6 +645,22 @@ export default function ContactPage() {
                         className="block text-sm font-medium text-[#1a1a1a] pl-8 hover:text-[#33a8d9] transition-colors"
                       >
                         info@liviktech.com
+                      </a>
+                    </div>
+
+                    {/* Business Query Section */}
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-3">
+                        <BriefcaseBusiness className="w-5 h-5 text-[#1a1a1a]" />
+                        <h4 className="text-lg font-bold leading-snug text-[#003366]">
+                          For Business Query
+                        </h4>
+                      </div>
+                      <a
+                        href="mailto:sales@liviktech.com"
+                        className="block text-sm font-medium text-[#1a1a1a] pl-8 hover:text-[#33a8d9] transition-colors"
+                      >
+                        sales@liviktech.com
                       </a>
                     </div>
                   </div>

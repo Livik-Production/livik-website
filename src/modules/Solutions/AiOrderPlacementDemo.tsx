@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import {
+  AnimatePresence,
   animate,
   motion,
   useInView,
@@ -75,6 +76,8 @@ const ease = [0.22, 1, 0.36, 1] as const;
 // Geometry is in px of the screenshot canvas (1884 x 835); everything is positioned in %.
 const IMG_W = 1884;
 const IMG_H = 835;
+// Work Orders screen as it looks once the order is created; shown in the final, tilted layout.
+const WORK_ORDERS_FINAL = "/images/ai-order/work-orders-final.webp";
 // Upload button, in screenshot pixels: just right of "Read again" (which ends at x 368).
 const MAIN_BTN = { x: 381, y: 764, w: 180, h: 42 };
 const imgPct = (v: number, of: number) => `${(v / of) * 100}%`;
@@ -658,26 +661,29 @@ function OrdersTable({ step }: { step: number }) {
         );
       })}
 
-      {/* loading row while the work order is being created */}
-      <motion.div
-        aria-hidden
-        className={rowBase + " flex items-center gap-[1%] px-[1.8%]"}
-        style={{ ...rowBox, top: wy(WO_Y0) }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: step === 14 ? 1 : 0 }}
-        transition={{
-          duration: step === 14 ? 0.4 : 0.3,
-          delay: step === 14 ? 1.3 : 0,
-        }}
-      >
-        <Loader2 className="h-[38%] w-[2%] shrink-0 animate-spin text-[#0c78b8]" />
-        <span className="text-[0.85cqw] font-semibold text-slate-600">
-          Creating work order…
-        </span>
-        <span className="ml-[3%] h-[26%] w-[14%] animate-pulse rounded bg-slate-200" />
-        <span className="h-[26%] w-[10%] animate-pulse rounded bg-slate-200" />
-        <span className="h-[26%] w-[8%] animate-pulse rounded bg-slate-200" />
-      </motion.div>
+      {/* loading row while the work order is being created. It is removed once it has faded out:
+          left in place (even invisible) it makes the browser draw the new row below it at low
+          resolution, so that row looks blurred on the tilted screen. */}
+      <AnimatePresence>
+          {step === 14 && (
+          <motion.div
+            aria-hidden
+            className={rowBase + " flex items-center gap-[1%] px-[1.8%]"}
+            style={{ ...rowBox, top: wy(WO_Y0) }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.4, delay: 1.3 } }}
+            exit={{ opacity: 0, transition: { duration: 0.3 } }}
+          >
+            <Loader2 className="h-[38%] w-[2%] shrink-0 animate-spin text-[#0c78b8]" />
+            <span className="text-[0.85cqw] font-semibold text-slate-600">
+              Creating work order…
+            </span>
+            <span className="ml-[3%] h-[26%] w-[14%] animate-pulse rounded bg-slate-200" />
+            <span className="h-[26%] w-[10%] animate-pulse rounded bg-slate-200" />
+            <span className="h-[26%] w-[8%] animate-pulse rounded bg-slate-200" />
+          </motion.div>
+          )}
+      </AnimatePresence>
 
       {/* the new work order, top of the list */}
       <motion.div
@@ -1387,14 +1393,13 @@ export default function AiOrderPlacementDemo({
                   }}
                 >
                   <Image
-                    src="/images/ai-order/work-orders-full-v2.png"
+                    src={WORK_ORDERS_FINAL}
                     alt=""
-                    width={1919}
-                    height={945}
+                    width={2436}
+                    height={1200}
                     unoptimized
                     className="block h-full w-full"
                   />
-                  <OrdersTable step={15} />
                 </motion.div>
               </div>
             )}
@@ -1431,7 +1436,7 @@ export default function AiOrderPlacementDemo({
                 }}
               >
                 <Image
-                  src="/images/ai-order/work-orders-full-v2.png"
+                  src="/images/ai-order/work-orders-full-hd.webp"
                   alt="Work Orders screen listing the work orders"
                   width={1919}
                   height={945}
@@ -1446,6 +1451,26 @@ export default function AiOrderPlacementDemo({
                     aria-hidden
                     className="absolute left-[89.4%] top-[42%] z-30 h-[15%] w-[9.8%] bg-[#f8fafc]"
                   />
+                )}
+                {/* Final layout (screen tilted beside the text): a finished screenshot of the Work Orders
+                    screen with the new order in place, faded in over the animated version above */}
+                {mode === "order" && fillHeight && (
+                  <motion.div
+                    className="absolute inset-0 z-40"
+                    initial={{ opacity: autoplay ? 0 : 1 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.6, delay: 0.3, ease: "easeOut" }}
+                  >
+                    <Image
+                      src={WORK_ORDERS_FINAL}
+                      alt="Work Orders screen with the new work order at the top of the list"
+                      width={2436}
+                      height={1200}
+                      sizes="(min-width: 768px) 1200px, 100vw"
+                      unoptimized
+                      className="block h-full w-full"
+                    />
+                  </motion.div>
                 )}
 
                 {/* 16 — arrow rises from the bottom, glides to the kebab icon and clicks it */}
