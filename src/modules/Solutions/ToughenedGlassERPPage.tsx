@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, CheckCircle2, ScanBarcode, Layers, Unplug, Sparkles, Scissors, Cog, Drill, Droplets, Flame, Activity, ShoppingCart, Factory, Boxes, Receipt, ShieldCheck, BarChart3, BookOpenCheck, MessageCircle, Smartphone, Users, Target, Eye, TrendingUp, Building2, Warehouse, Store, ChevronDown, RotateCcw, CirclePlay } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import "../Services/WhyChoose.css";
@@ -349,13 +349,17 @@ const CardHoverEffects = () => (
 export default function ToughenedGlassERPPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [orderInputType, setOrderInputType] = useState<"image" | "diagram">("image");
+  const orderInputTypeRef = useRef<"image" | "diagram">("image");
   const [orderDemoComplete, setOrderDemoComplete] = useState(false);
   const [orderDemoAutoPlay, setOrderDemoAutoPlay] = useState(true);
   const [orderDemoReplayKey, setOrderDemoReplayKey] = useState(0);
   const [trackingReplayKey, setTrackingReplayKey] = useState(0);
   // After the demo plays, the text waits for the screen to start clearing its side.
   const [orderTextDelay, setOrderTextDelay] = useState(0);
+  // Tabs whose demo has already played through once since the page loaded.
+  const playedOrderTabs = useRef(new Set<"image" | "diagram">());
   const onOrderDemoComplete = useCallback(() => {
+    playedOrderTabs.current.add(orderInputTypeRef.current);
     setOrderTextDelay(ORDER_TEXT_START);
     setOrderDemoComplete(true);
     setOrderDemoAutoPlay(false);
@@ -365,11 +369,14 @@ export default function ToughenedGlassERPPage() {
     setOrderDemoAutoPlay(true);
     setOrderDemoReplayKey((current) => current + 1);
   }, []);
+  // The first visit to a tab plays its demo; later visits show the finished screen straight away.
   const selectOrderInput = (type: "image" | "diagram") => {
+    const firstVisit = !playedOrderTabs.current.has(type);
+    orderInputTypeRef.current = type;
     setOrderTextDelay(0);
     setOrderInputType(type);
-    setOrderDemoComplete(true);
-    setOrderDemoAutoPlay(false);
+    setOrderDemoComplete(!firstVisit);
+    setOrderDemoAutoPlay(firstVisit);
     setOrderDemoReplayKey((current) => current + 1);
   };
   // Left text appears one line after another: in time with the screen after the demo, quicker on a tab click.
@@ -591,7 +598,7 @@ export default function ToughenedGlassERPPage() {
                     className="min-w-0 p-6 md:p-8"
                   >
                     <motion.div {...orderTextLine(0)} className="flex items-start gap-4">
-                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-[#003366]">1</span>
+                      {/* <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-[#003366]">1</span> */}
                       <h3 className="text-2xl font-bold leading-snug text-white md:text-3xl">
                         {orderInputType === "image"
                           ? "Convert Handwritten Orders into Digital Orders"
@@ -805,45 +812,6 @@ export default function ToughenedGlassERPPage() {
           </section>
         );
       })}
-
-      {/* <section className="relative overflow-hidden bg-[#004475] text-white py-14 md:py-16">
-        <DotPattern />
-        <div className="relative z-10 mx-auto max-w-7xl px-6 md:px-10">
-          <ScrollReveal className="mx-auto max-w-3xl text-center">
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white">
-              Why Choose Livik Tech&apos;s Glass Manufacturing ERP?
-            </h2>
-            <p className="mt-5 text-base leading-relaxed text-blue-100 md:text-lg">
-              Choosing the right ERP is an important decision for any manufacturing business. Your software should understand your production process, not just your accounting requirements.
-            </p>
-            <p className="mt-3 text-base font-semibold text-blue-50 md:text-lg">
-              Glass ERP is designed around the operational needs of toughened glass manufacturers.
-            </p>
-          </ScrollReveal>
-
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {whyLivik.map((w, i) => (
-              <motion.div
-                key={w.title}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.08 * i, duration: 0.45 }}
-                className="h-full"
-              >
-                <div className={`group relative h-full overflow-hidden rounded-2xl p-6 hover:-translate-y-[10px] ${navyCard}`}>
-                  <CardHoverEffects />
-                  <div className="wc-icon-tile relative z-10">
-                    <w.icon size={24} />
-                  </div>
-                  <h3 className="relative z-10 mt-5 text-lg font-bold leading-snug text-[#004475]">{w.title}</h3>
-                  <p className="relative z-10 mt-2 text-sm leading-relaxed text-[#506478]">{w.desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section> */}
 
       <section className="relative overflow-hidden bg-[#004475] text-white py-14 md:py-16">
         <DotPattern />

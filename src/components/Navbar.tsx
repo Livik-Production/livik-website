@@ -177,36 +177,38 @@ const services = {
   ],
 };
 
+// For now only the Toughened Glass ERP page is listed; uncomment the others to show them again.
 const solutionsMenu = [
   {
-    name: "Glass Manufacturing ERP",
+    name: "Toughened Glass ERP",
     sub: "ERP for toughened glass",
     icon: Factory,
     href: "/solutions/toughened-glass-erp",
   },
-  {
-    name: "Manufacturing ERP",
-    sub: "End-to-end production control",
-    icon: Settings,
-    href: "/solutions/manufacturing-erp",
-  },
-  {
-    name: "Custom ERP Solutions",
-    sub: "Built around your workflows",
-    icon: Database,
-    href: "/solutions/custom-erp",
-  },
-  {
-    name: "AI-Powered Business Solutions",
-    sub: "Automation & intelligence",
-    icon: Cpu,
-    href: "/solutions/ai-business-solutions",
-  },
+  // {
+  //   name: "Manufacturing ERP",
+  //   sub: "End-to-end production control",
+  //   icon: Settings,
+  //   href: "/solutions/manufacturing-erp",
+  // },
+  // {
+  //   name: "Custom ERP Solutions",
+  //   sub: "Built around your workflows",
+  //   icon: Database,
+  //   href: "/solutions/custom-erp",
+  // },
+  // {
+  //   name: "AI-Powered Business Solutions",
+  //   sub: "Automation & intelligence",
+  //   icon: Cpu,
+  //   href: "/solutions/ai-business-solutions",
+  // },
 ];
 
 // Nav items configuration
 const navItems = [
   { id: "services", label: "SERVICES", href: "#", hasDropdown: true },
+  { id: "solutions", label: "SOLUTIONS", href: "#", hasDropdown: true },
   { id: "industries", label: "INDUSTRIES", href: "#", hasDropdown: true },
   { id: "about", label: "ABOUT US", href: "/about", hasDropdown: false },
   { id: "careers", label: "CAREERS", href: "/careers", hasDropdown: false },
@@ -221,11 +223,20 @@ const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const navRef = useRef<HTMLElement>(null);
+  // Centre of the SOLUTIONS heading (px from the window's left edge), so its dropdown opens right below it.
+  const [solutionsX, setSolutionsX] = useState<number | null>(null);
 
   const handleMouseEnter = (id: string) => {
     if (closeTimeoutRef.current) {
       clearTimeout(closeTimeoutRef.current);
       closeTimeoutRef.current = null;
+    }
+    if (id === "solutions") {
+      const heading = navRef.current?.querySelector('[data-nav-id="solutions"]');
+      if (heading) {
+        const h = heading.getBoundingClientRect();
+        setSolutionsX(h.left + h.width / 2);
+      }
     }
     setHoveredNav(id);
     const item = navItems.find((i) => i.id === id);
@@ -495,6 +506,7 @@ const Navbar = () => {
                       )}
                       {item.hasDropdown ? (
                         <span
+                          data-nav-id={item.id}
                           onMouseEnter={() => handleMouseEnter(item.id)}
                           onMouseLeave={handleMouseLeave}
                           className={`relative z-10 font-bold tracking-widest transition-all duration-700 ease-in-out flex items-center gap-1 px-3 ${isScrolled ? 'text-[12px] md:text-sm py-1.5' : 'text-sm md:text-base py-2'
@@ -643,7 +655,15 @@ const Navbar = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
-              className="hidden md:block absolute left-1/2 top-full -translate-x-1/2 w-[90vw] max-w-3xl z-50 origin-top"
+              className={`hidden md:block absolute left-1/2 top-full -translate-x-1/2 ${solutionsMenu.length > 1 ? "w-[90vw] max-w-3xl" : "w-max"} z-50 origin-top`}
+              // A single-entry dropdown is small, so it sits straight below the SOLUTIONS heading. Its
+              // positioning box changes (the scrolled navbar's blur makes the navbar itself that box), so
+              // the offset is measured against whatever box it is placed in.
+              ref={(el) => {
+                const box = el?.offsetParent;
+                if (!el || !box || solutionsMenu.length !== 1 || solutionsX === null) return;
+                el.style.left = `${solutionsX - box.getBoundingClientRect().left}px`;
+              }}
               onMouseEnter={() => {
                 if (closeTimeoutRef.current) {
                   clearTimeout(closeTimeoutRef.current);
@@ -653,7 +673,7 @@ const Navbar = () => {
               onMouseLeave={handleMouseLeave}
             >
               <div className="p-4 bg-white border border-gray-300 rounded-b-lg shadow-xl">
-                <div className="mt-2 grid grid-cols-2 gap-x-12 gap-y-6">
+                <div className={`mt-2 grid ${solutionsMenu.length > 1 ? "grid-cols-2" : "grid-cols-1"} gap-x-12 gap-y-6`}>
                   {solutionsMenu.map((item, idx) => (
                     <motion.div
                       key={item.name}

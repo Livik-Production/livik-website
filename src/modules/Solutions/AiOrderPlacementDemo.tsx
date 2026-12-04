@@ -55,16 +55,18 @@ import {
 
 // When (ms after the section scrolls into view) each step begins.
 // Increase these numbers to slow the whole sequence down.
-// Step 4 (the image moves left) comes 100ms after the border light has gone round (GLOW_TIME).
+// Step 4 (the image moves left) comes just after the border light has gone round (GLOW_TIME).
+// Step 6 (the image glides into PHOTO) follows the upload screen's fade-in, and step 8 (the screen
+// grows) starts as soon as the image has landed.
 const SCHEDULE = [
-  0, 50, 1200, 2350, 4150, 6150, 7350, 9250, 11050,
-  13050, 16950, 24350, 25850, 26850, 29050, 31050, 33250, 34650,
-  36550, 38050, 40150, 41950, 43450, 44950, 46450, 47950,
+  0, 50, 900, 1500, 3200, 4300, 5100, 5200, 7000,
+  9000, 12900, 20300, 21800, 22800, 25000, 27000, 29200, 30600,
+  32500, 34000, 36100, 37900, 39400, 40900, 42400, 43900,
 ];
-// The diagram demo plays the same steps, each one after the move left this much shorter (ms).
+// The diagram demo plays the same steps, each one from the Upload click on this much shorter (ms).
 const DIAGRAM_STEP_CUT = 500;
 const DIAGRAM_SCHEDULE = SCHEDULE.map(
-  (ms, i) => ms - DIAGRAM_STEP_CUT * Math.max(0, Math.min(i, 14) - 3),
+  (ms, i) => ms - DIAGRAM_STEP_CUT * Math.max(0, Math.min(i, 14) - 7),
 );
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -73,6 +75,11 @@ const ease = [0.22, 1, 0.36, 1] as const;
 // Geometry is in px of the screenshot canvas (1884 x 835); everything is positioned in %.
 const IMG_W = 1884;
 const IMG_H = 835;
+// Upload button, in screenshot pixels: just right of "Read again" (which ends at x 368).
+const MAIN_BTN = { x: 381, y: 764, w: 180, h: 42 };
+const imgPct = (v: number, of: number) => `${(v / of) * 100}%`;
+// Cursor target: the centre of the Upload button, as % of the screenshot.
+const MAIN_BTN_CLICK = imgPct(MAIN_BTN.x + MAIN_BTN.w / 2, IMG_W);
 const COLS: [number, number][] = [
   [541, 108], // code
   [659, 99], // top W
@@ -127,7 +134,7 @@ const ENLARGE_TIME = 1.6;
 // Zoom-in on the right side of the Work Orders page while the kebab dropdown is used.
 const ZOOM = 1.4;
 const MOVE_TIME = 1.6; // seconds for each card move
-const UPLOAD_MOVE_TIME = 1.1; // faster move into the PHOTO section
+const UPLOAD_MOVE_TIME = 0.75; // faster move into the PHOTO section
 const ORDER_FINAL_LAYOUT_DELAY = 1000; // pause after the work order is created, before it moves right
 
 // Final tilt of the Work Orders screen, as the four corners it must land on (px of the design
@@ -273,7 +280,7 @@ const pct = (p: Pose) => ({
 
 // Delay (s) after the image has finished sliding in before the light starts circling its border.
 const GLOW_DELAY = 0;
-const GLOW_TIME = 2.2; // border lap
+const GLOW_TIME = 1.4; // border lap
 const REVEAL_TIME = 0.45; // image fade-in
 
 /**
@@ -928,7 +935,7 @@ export default function AiOrderPlacementDemo({
                   ? { opacity: 1, scale: 1 }
                   : { opacity: 0, scale: 0.98 }
               }
-              transition={{ duration: step >= 5 ? 1.8 : 0, ease: "easeOut" }}
+              transition={{ duration: step >= 5 ? 1.1 : 0, ease: "easeOut" }}
             >
               {/* ERP screen */}
               <div
@@ -936,7 +943,7 @@ export default function AiOrderPlacementDemo({
                 style={{ boxShadow: mode === "order" ? ORDER_FLAT_SHADOW : TRACKING_SHADOW }}
               >
                 <Image
-                  src="/images/ai-order/erp-empty.png"
+                  src="/images/ai-order/erp-empty-v2.png"
                   alt="Glass ERP screen for reading a glass order from an uploaded file"
                   width={1884}
                   height={835}
@@ -961,7 +968,8 @@ export default function AiOrderPlacementDemo({
                 </span>
               </motion.div>
 
-              {/* Footer buttons, redrawn so they can animate: Cancel slides left while the main button widens */}
+              {/* Footer, right side: covers the screenshot's buttons. Cancel sits at the far right until the
+                  table is filled (step 12); then it slides left and Create Work Order appears beside it. */}
               <motion.div
                 aria-hidden
                 className="pointer-events-none absolute z-10 bg-white"
@@ -980,63 +988,69 @@ export default function AiOrderPlacementDemo({
                     height: `${(42 / 60) * 100}%`,
                     width: `${(91 / 492) * 100}%`,
                   }}
-                  initial={{ left: `${((1520 - 1380) / 492) * 100}%` }}
+                  initial={{ left: `${((1775 - 1380) / 492) * 100}%` }}
                   animate={{
-                    left: `${((step >= 12 ? 1385 : 1520) - 1380) / 4.92}%`,
+                    left: `${(((step >= 12 ? 1385 : 1775) - 1380) / 492) * 100}%`,
                   }}
-                  transition={{ duration: step >= 12 ? 1 : 0, ease }}
+                  transition={{ duration: step >= 12 ? 0.5 : 0, ease }}
                 >
                   Cancel
                 </motion.span>
-                {/* Main button: Upload, then a wider Create Work Order */}
-                <motion.span
-                  className="absolute flex items-center justify-center overflow-hidden whitespace-nowrap rounded-lg bg-[#0c78b8] text-[1.1cqw] font-semibold text-white"
-                  style={{
-                    top: `${(10 / 60) * 100}%`,
-                    height: `${(42 / 60) * 100}%`,
-                  }}
-                  initial={{
-                    left: `${((1633 - 1380) / 492) * 100}%`,
-                    width: `${(233 / 492) * 100}%`,
-                  }}
-                  animate={{
-                    left: `${((step >= 12 ? 1490 : 1633) - 1380) / 4.92}%`,
-                    width: `${(step >= 12 ? 376 : 233) / 4.92}%`,
-                    scale: step >= 13 ? [1, 0.94, 1] : 1,
-                  }}
-                  transition={{
-                    duration: step >= 12 ? 1 : 0,
-                    ease,
-                    scale: { duration: 0.3 },
-                  }}
-                >
+                {/* Create Work Order: appears once the details have finished filling (step 12) */}
+                {step >= 12 && (
                   <motion.span
-                    key={step >= 12 ? "wo" : "up"}
-                    className="flex items-center gap-[0.5em]"
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    className="absolute flex items-center justify-center gap-[0.5em] overflow-hidden whitespace-nowrap rounded-lg bg-[#0c78b8] text-[1.1cqw] font-semibold text-white"
+                    style={{
+                      left: `${((1490 - 1380) / 492) * 100}%`,
+                      width: `${(376 / 492) * 100}%`,
+                      top: `${(10 / 60) * 100}%`,
+                      height: `${(42 / 60) * 100}%`,
+                    }}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{
+                      opacity: 1,
+                      scale: step >= 13 ? [1, 0.94, 1] : 1,
+                    }}
                     transition={{
-                      duration: step >= 12 ? 0.6 : 0,
-                      delay: step >= 12 ? 0.3 : 0,
+                      opacity: { duration: 0.35 },
+                      scale: step >= 13 ? { duration: 0.3 } : { duration: 0.35, ease },
                     }}
                   >
-                    {step >= 12 ? (
-                      <>
-                        {step >= 13 ? (
-                          <Loader2 className="h-[1.2em] w-[1.2em] animate-spin" />
-                        ) : (
-                          <ClipboardList className="h-[1.2em] w-[1.2em]" />
-                        )}{" "}
-                        Create Work Order
-                      </>
+                    {step >= 13 ? (
+                      <Loader2 className="h-[1.2em] w-[1.2em] animate-spin" />
                     ) : (
-                      <>
-                        <Upload className="h-[1.2em] w-[1.2em]" /> Upload
-                      </>
-                    )}
+                      <ClipboardList className="h-[1.2em] w-[1.2em]" />
+                    )}{" "}
+                    Create Work Order
                   </motion.span>
-                </motion.span>
+                )}
               </motion.div>
+
+              {/* Upload, on the left next to "Read again". After the click it shows a loader (step 10),
+                  and it fades away when the details start filling the table (step 11). */}
+              <motion.span
+                aria-hidden
+                className="pointer-events-none absolute z-10 flex items-center justify-center gap-[0.5em] overflow-hidden whitespace-nowrap rounded-lg bg-[#0c78b8] text-[1.1cqw] font-semibold text-white"
+                style={{
+                  left: `${(MAIN_BTN.x / IMG_W) * 100}%`,
+                  top: `${(MAIN_BTN.y / IMG_H) * 100}%`,
+                  width: `${(MAIN_BTN.w / IMG_W) * 100}%`,
+                  height: `${(MAIN_BTN.h / IMG_H) * 100}%`,
+                }}
+                initial={false}
+                animate={{
+                  opacity: step >= 11 ? 0 : 1,
+                  scale: step >= 11 ? 0.9 : 1,
+                }}
+                transition={{ duration: step >= 11 ? 0.4 : 0, ease: "easeOut" }}
+              >
+                {step >= 10 ? (
+                  <Loader2 className="h-[1.2em] w-[1.2em] animate-spin" />
+                ) : (
+                  <Upload className="h-[1.2em] w-[1.2em]" />
+                )}{" "}
+                Upload
+              </motion.span>
 
               {/* Order table: covers the screenshot's empty rows, then fills in one by one (step 11) */}
               <motion.div
@@ -1185,7 +1199,7 @@ export default function AiOrderPlacementDemo({
                     className="pointer-events-none absolute z-20 -ml-[2px] -mt-[2px] h-5 w-5 drop-shadow-md md:h-6 md:w-6"
                     initial={{ left: "55%", top: "55%", opacity: 0 }}
                     animate={{
-                      left: "92%",
+                      left: MAIN_BTN_CLICK,
                       top: "93%",
                       opacity: 1,
                       scale: [1, 1, 0.85, 1],
@@ -1199,28 +1213,30 @@ export default function AiOrderPlacementDemo({
                     <ArrowShapes />
                   </motion.svg>
                   <motion.span
-                    className="pointer-events-none absolute left-[86.7%] top-[91.4%] z-20 h-[5.2%] w-[12.4%] rounded-lg border-2 border-slate-500"
+                    className="pointer-events-none absolute top-[91.4%] z-20 h-[5.2%] rounded-lg border-2 border-slate-500"
+                    style={{ left: imgPct(MAIN_BTN.x, IMG_W), width: imgPct(MAIN_BTN.w, IMG_W) }}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 0, 1, 0], scale: [1, 1, 1, 1.35] }}
                     transition={{ duration: 1.9, times: [0, 0.7, 0.75, 1] }}
                   />
                 </>
               )}
-
+              {/* 12 — Create Work Order appears on the right first, then the cursor moves over and clicks it */}
               {/* 12 — second click: the button now reads "Create Work Order" */}
               {step >= 12 && (
                 <>
                   <motion.svg
                     viewBox="0 0 100 100"
                     className="pointer-events-none absolute z-20 -ml-[2px] -mt-[2px] h-5 w-5 drop-shadow-md md:h-6 md:w-6"
-                    initial={{ left: "92%", top: "93%", opacity: 1, scale: 1 }}
+                    initial={{ left: MAIN_BTN_CLICK, top: "93%", opacity: 1, scale: 1 }}
                     animate={{
                       left: "88.5%",
                       top: "93%",
                       scale: step >= 13 ? [1, 0.82, 1] : 1,
                     }}
                     transition={{
-                      left: { duration: 1, ease },
+                      // Waits for Create Work Order to appear, then moves to it and arrives just before the click (step 13)
+                      left: { duration: 0.8, delay: 0.5, ease },
                       scale: { duration: 0.3 },
                     }}
                   >
@@ -1371,7 +1387,7 @@ export default function AiOrderPlacementDemo({
                   }}
                 >
                   <Image
-                    src="/images/ai-order/work-orders-full.png"
+                    src="/images/ai-order/work-orders-full-v2.png"
                     alt=""
                     width={1919}
                     height={945}
@@ -1415,7 +1431,7 @@ export default function AiOrderPlacementDemo({
                 }}
               >
                 <Image
-                  src="/images/ai-order/work-orders-full.png"
+                  src="/images/ai-order/work-orders-full-v2.png"
                   alt="Work Orders screen listing the work orders"
                   width={1919}
                   height={945}
