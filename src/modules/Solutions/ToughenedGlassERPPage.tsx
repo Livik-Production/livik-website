@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, CheckCircle2, ScanBarcode, Layers, Unplug, Sparkles, Scissors, Cog, Drill, Droplets, Flame, Activity, ShoppingCart, Factory, Boxes, Receipt, ShieldCheck, BarChart3, BookOpenCheck, MessageCircle, Smartphone, Users, Target, Eye, TrendingUp, Building2, Warehouse, Store, ChevronDown, RotateCcw, CirclePlay } from "lucide-react";
-import { useCallback, useState } from "react";
+import { ArrowRight, CheckCircle2, ScanBarcode, Layers, Unplug, Sparkles, Scissors, Cog, Drill, Droplets, Flame, Activity, ShoppingCart, Factory, Boxes, Receipt, ShieldCheck, BarChart3, BookOpenCheck, MessageCircle, Smartphone, Users, Target, Eye, TrendingUp, Building2, Warehouse, Store, ChevronDown, CirclePlay } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import "../Services/WhyChoose.css";
@@ -349,13 +349,23 @@ const CardHoverEffects = () => (
 export default function ToughenedGlassERPPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [orderInputType, setOrderInputType] = useState<"image" | "diagram">("image");
+  const orderInputTypeRef = useRef<"image" | "diagram">("image");
   const [orderDemoComplete, setOrderDemoComplete] = useState(false);
   const [orderDemoAutoPlay, setOrderDemoAutoPlay] = useState(true);
   const [orderDemoReplayKey, setOrderDemoReplayKey] = useState(0);
   const [trackingReplayKey, setTrackingReplayKey] = useState(0);
+  const [trackingDone, setTrackingDone] = useState(false);
+  const onTrackingComplete = useCallback(() => setTrackingDone(true), []);
+  const replayTracking = () => {
+    setTrackingDone(false);
+    setTrackingReplayKey((current) => current + 1);
+  };
   // After the demo plays, the text waits for the screen to start clearing its side.
   const [orderTextDelay, setOrderTextDelay] = useState(0);
+  // Tabs whose demo has already played through once since the page loaded.
+  const playedOrderTabs = useRef(new Set<"image" | "diagram">());
   const onOrderDemoComplete = useCallback(() => {
+    playedOrderTabs.current.add(orderInputTypeRef.current);
     setOrderTextDelay(ORDER_TEXT_START);
     setOrderDemoComplete(true);
     setOrderDemoAutoPlay(false);
@@ -365,11 +375,14 @@ export default function ToughenedGlassERPPage() {
     setOrderDemoAutoPlay(true);
     setOrderDemoReplayKey((current) => current + 1);
   }, []);
+  // The first visit to a tab plays its demo; later visits show the finished screen straight away.
   const selectOrderInput = (type: "image" | "diagram") => {
+    const firstVisit = !playedOrderTabs.current.has(type);
+    orderInputTypeRef.current = type;
     setOrderTextDelay(0);
     setOrderInputType(type);
-    setOrderDemoComplete(true);
-    setOrderDemoAutoPlay(false);
+    setOrderDemoComplete(!firstVisit);
+    setOrderDemoAutoPlay(firstVisit);
     setOrderDemoReplayKey((current) => current + 1);
   };
   // Left text appears one line after another: in time with the screen after the demo, quicker on a tab click.
@@ -394,7 +407,7 @@ export default function ToughenedGlassERPPage() {
           unoptimized
           priority
           sizes="(min-width: 1024px) 80vw, 100vw"
-          className="order-last h-auto w-full [mask-image:linear-gradient(to_bottom,transparent,black_14%)] lg:order-none lg:h-[617px] lg:w-[80%] lg:ml-auto lg:object-cover lg:object-right lg:translate-x-[10px] lg:-translate-y-[24px] lg:origin-right lg:scale-[0.72] xl:scale-[0.92] lg:[mask-image:linear-gradient(to_right,transparent,black_8%),linear-gradient(to_bottom,transparent,black_5%,black_95%,transparent)] lg:[mask-composite:intersect]"
+          className="order-last h-auto w-full [mask-image:linear-gradient(to_bottom,transparent,black_14%)] lg:order-none lg:h-[617px] lg:w-[80%] lg:ml-auto lg:object-cover lg:object-[right_calc(50%_+_12px)] lg:translate-x-[10px] lg:-translate-y-[24px] lg:origin-right lg:scale-[0.72] xl:scale-[0.92] lg:[mask-image:linear-gradient(to_right,transparent,black_8%),linear-gradient(to_bottom,transparent,black_5%,black_95%,transparent)] lg:[mask-composite:intersect]"
         />
         <div className="relative pt-8 pb-2 md:pt-12 lg:absolute lg:inset-0 lg:flex lg:items-center lg:py-0 lg:-translate-y-2">
           <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-6 md:px-10 lg:pr-6 lg:pl-[max(12px,calc(32px_-_max(0px,(100vw_-_1400px)/2)))]">
@@ -459,12 +472,16 @@ export default function ToughenedGlassERPPage() {
                 >
                   Book a Free Demo <ArrowRight size={14} />
                 </Link>
-                <Link
-                  href="/contact"
+                {/* Opens the same WhatsApp chat as the floating WhatsApp button */}
+                <a
+                  href="https://wa.me/918220907614"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Chat with our expert on WhatsApp"
                   className="inline-flex items-center rounded-lg border-2 border-[#004475] bg-white/70 px-5 py-2 text-[15px] font-bold text-[#004475] backdrop-blur-sm transition hover:bg-white/90"
                 >
                   Talk to Our Expert
-                </Link>
+                </a>
               </div>
             </div>
           </div>
@@ -563,13 +580,6 @@ export default function ToughenedGlassERPPage() {
                 Glass Diagram
               </button>
             </div>
-            <button
-              type="button"
-              onClick={onOrderDemoReplay}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/50 bg-white/10 px-4 py-2 text-sm font-bold text-white shadow-lg backdrop-blur-md transition hover:bg-white/20"
-            >
-              <RotateCcw className="h-4 w-4" /> Replay
-            </button>
           </div>
 
           {/* Feature 1 */}
@@ -591,7 +601,7 @@ export default function ToughenedGlassERPPage() {
                     className="min-w-0 p-6 md:p-8"
                   >
                     <motion.div {...orderTextLine(0)} className="flex items-start gap-4">
-                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-[#003366]">1</span>
+                      {/* <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-[#003366]">1</span> */}
                       <h3 className="text-2xl font-bold leading-snug text-white md:text-3xl">
                         {orderInputType === "image"
                           ? "Convert Handwritten Orders into Digital Orders"
@@ -623,7 +633,7 @@ export default function ToughenedGlassERPPage() {
                     </motion.p>
                   </div>
                 )}
-              <div className={`min-w-0 ${orderDemoComplete ? "flex" : ""}`}>
+              <div className={`relative min-w-0 ${orderDemoComplete ? "flex" : ""}`}>
                 <AiOrderPlacementDemo
                   key={`${orderInputType}-${orderDemoReplayKey}`}
                   uploadType={orderInputType}
@@ -631,6 +641,24 @@ export default function ToughenedGlassERPPage() {
                   fillHeight={orderDemoComplete}
                   onComplete={onOrderDemoComplete}
                 />
+                {/* Play again: centred on the screen image once the animation has finished. It is removed
+                    the moment it is clicked (no fade), so it never shows while the animation plays. */}
+                  {orderDemoComplete && (
+                    <motion.button
+                      key={`play-${orderInputType}-${orderDemoReplayKey}`}
+                      type="button"
+                      aria-label="Play the order animation again"
+                      title="Play animation"
+                      onClick={onOrderDemoReplay}
+                      initial={{ opacity: 0, scale: 0.6 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.4, delay: orderTextDelay ? GLIDE_TIME : 0.3, ease: "easeOut" }}
+                      className="group absolute left-1/2 top-1/2 z-30 -ml-8 -mt-8 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#004475] bg-white text-[#004475] shadow-[0_10px_30px_rgba(0,30,70,0.45)] transition-colors hover:bg-[#edf5fb]"
+                    >
+                      <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-white/60 [animation-duration:2s]" />
+                      <CirclePlay className="relative h-9 w-9 transition-transform group-hover:scale-110" strokeWidth={2} />
+                    </motion.button>
+                  )}
               </div>
             </div>
           </div>
@@ -693,15 +721,6 @@ export default function ToughenedGlassERPPage() {
             </h3>
             <div className="mt-4 flex items-center justify-center gap-2 text-lg font-semibold text-[#003366]">
               <span>Know the exact production status of every customer order.</span>
-              <button
-                type="button"
-                aria-label="Start Live Order Progress Tracking animation"
-                title="Start animation"
-                onClick={() => setTrackingReplayKey((current) => current + 1)}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#004475] bg-white text-[#004475] transition hover:scale-105 hover:bg-[#edf5fb]"
-              >
-                <CirclePlay className="h-5 w-5" strokeWidth={2} />
-              </button>
             </div>
             <p className="mt-3 text-base leading-relaxed text-[#506478]">
               Get a complete view of order completion through overall progress percentages and individual production-stage percentages.
@@ -741,7 +760,31 @@ export default function ToughenedGlassERPPage() {
 
          
 
-          <AiOrderPlacementDemo key={trackingReplayKey} mode="tracking" />
+          <div className="relative mx-auto max-w-6xl">
+            <AiOrderPlacementDemo
+              key={trackingReplayKey}
+              mode="tracking"
+              onComplete={onTrackingComplete}
+            />
+            {/* Play again, once the animation has finished. It sits in the clear gap between the scan-code
+                label and the progress panel (41% across, half way down), so it covers none of their text.
+                It is removed the moment it is clicked, so it never shows while the animation plays. */}
+            {trackingDone && (
+              <motion.button
+                type="button"
+                aria-label="Play the Live Order Progress Tracking animation again"
+                title="Play animation"
+                onClick={replayTracking}
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.4, ease: "easeOut" }}
+                className="group absolute left-[41.2%] top-1/2 z-30 flex aspect-square w-[clamp(28px,4.6%,56px)] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#004475] bg-white text-[#004475] shadow-[0_10px_30px_rgba(0,30,70,0.35)] transition-colors hover:bg-[#edf5fb]"
+              >
+                <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-[#004475]/20 [animation-duration:2s]" />
+                <CirclePlay className="relative h-[60%] w-[60%] transition-transform group-hover:scale-110" strokeWidth={2} />
+              </motion.button>
+            )}
+          </div>
 
            <div className="mx-auto mt-8 grid max-w-5xl gap-5 md:grid-cols-3">
             {liveProgressNotes.map((n) => (
@@ -805,45 +848,6 @@ export default function ToughenedGlassERPPage() {
           </section>
         );
       })}
-
-      {/* <section className="relative overflow-hidden bg-[#004475] text-white py-14 md:py-16">
-        <DotPattern />
-        <div className="relative z-10 mx-auto max-w-7xl px-6 md:px-10">
-          <ScrollReveal className="mx-auto max-w-3xl text-center">
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white">
-              Why Choose Livik Tech&apos;s Glass Manufacturing ERP?
-            </h2>
-            <p className="mt-5 text-base leading-relaxed text-blue-100 md:text-lg">
-              Choosing the right ERP is an important decision for any manufacturing business. Your software should understand your production process, not just your accounting requirements.
-            </p>
-            <p className="mt-3 text-base font-semibold text-blue-50 md:text-lg">
-              Glass ERP is designed around the operational needs of toughened glass manufacturers.
-            </p>
-          </ScrollReveal>
-
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {whyLivik.map((w, i) => (
-              <motion.div
-                key={w.title}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.08 * i, duration: 0.45 }}
-                className="h-full"
-              >
-                <div className={`group relative h-full overflow-hidden rounded-2xl p-6 hover:-translate-y-[10px] ${navyCard}`}>
-                  <CardHoverEffects />
-                  <div className="wc-icon-tile relative z-10">
-                    <w.icon size={24} />
-                  </div>
-                  <h3 className="relative z-10 mt-5 text-lg font-bold leading-snug text-[#004475]">{w.title}</h3>
-                  <p className="relative z-10 mt-2 text-sm leading-relaxed text-[#506478]">{w.desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section> */}
 
       <section className="relative overflow-hidden bg-[#004475] text-white py-14 md:py-16">
         <DotPattern />
