@@ -138,6 +138,7 @@ const ENLARGE_TIME = 1.6;
 const ZOOM = 1.4;
 const MOVE_TIME = 1.6; // seconds for each card move
 const UPLOAD_MOVE_TIME = 0.75; // faster move into the PHOTO section
+const TRACKING_DONE_DELAY = 1200; // after the last tracking stage, before the play button shows
 const ORDER_FINAL_LAYOUT_DELAY = 1000; // pause after the work order is created, before it moves right
 
 // Final tilt of the Work Orders screen, as the four corners it must land on (px of the design
@@ -858,6 +859,9 @@ export default function AiOrderPlacementDemo({
       if (mode === "order" && onComplete) {
         timers.push(setTimeout(finish, finalDelay));
       }
+      if (mode === "tracking" && onComplete) {
+        timers.push(setTimeout(onComplete, 0));
+      }
       return () => timers.forEach(clearTimeout);
     }
     const segmentStart = firstStep === 0 ? 0 : schedule[firstStep - 1];
@@ -873,6 +877,12 @@ export default function AiOrderPlacementDemo({
           finish,
           schedule[lastStep - 1] - segmentStart + finalDelay,
         ),
+      );
+    }
+    // Tracking: reports the end once the last stage has completed and settled.
+    if (mode === "tracking" && onComplete) {
+      timers.push(
+        setTimeout(onComplete, schedule[lastStep - 1] - segmentStart + TRACKING_DONE_DELAY),
       );
     }
     return () => timers.forEach(clearTimeout);

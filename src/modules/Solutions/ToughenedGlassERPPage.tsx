@@ -354,6 +354,12 @@ export default function ToughenedGlassERPPage() {
   const [orderDemoAutoPlay, setOrderDemoAutoPlay] = useState(true);
   const [orderDemoReplayKey, setOrderDemoReplayKey] = useState(0);
   const [trackingReplayKey, setTrackingReplayKey] = useState(0);
+  const [trackingDone, setTrackingDone] = useState(false);
+  const onTrackingComplete = useCallback(() => setTrackingDone(true), []);
+  const replayTracking = () => {
+    setTrackingDone(false);
+    setTrackingReplayKey((current) => current + 1);
+  };
   // After the demo plays, the text waits for the screen to start clearing its side.
   const [orderTextDelay, setOrderTextDelay] = useState(0);
   // Tabs whose demo has already played through once since the page loaded.
@@ -574,15 +580,6 @@ export default function ToughenedGlassERPPage() {
                 Glass Diagram
               </button>
             </div>
-            <button
-              type="button"
-              aria-label="Play the order animation again"
-              title="Start animation"
-              onClick={onOrderDemoReplay}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#004475] bg-white text-[#004475] transition hover:scale-105 hover:bg-[#edf5fb]"
-            >
-              <CirclePlay className="h-5 w-5" strokeWidth={2} />
-            </button>
           </div>
 
           {/* Feature 1 */}
@@ -636,7 +633,7 @@ export default function ToughenedGlassERPPage() {
                     </motion.p>
                   </div>
                 )}
-              <div className={`min-w-0 ${orderDemoComplete ? "flex" : ""}`}>
+              <div className={`relative min-w-0 ${orderDemoComplete ? "flex" : ""}`}>
                 <AiOrderPlacementDemo
                   key={`${orderInputType}-${orderDemoReplayKey}`}
                   uploadType={orderInputType}
@@ -644,6 +641,24 @@ export default function ToughenedGlassERPPage() {
                   fillHeight={orderDemoComplete}
                   onComplete={onOrderDemoComplete}
                 />
+                {/* Play again: centred on the screen image once the animation has finished. It is removed
+                    the moment it is clicked (no fade), so it never shows while the animation plays. */}
+                  {orderDemoComplete && (
+                    <motion.button
+                      key={`play-${orderInputType}-${orderDemoReplayKey}`}
+                      type="button"
+                      aria-label="Play the order animation again"
+                      title="Play animation"
+                      onClick={onOrderDemoReplay}
+                      initial={{ opacity: 0, scale: 0.6 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.4, delay: orderTextDelay ? GLIDE_TIME : 0.3, ease: "easeOut" }}
+                      className="group absolute left-1/2 top-1/2 z-30 -ml-8 -mt-8 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#004475] bg-white text-[#004475] shadow-[0_10px_30px_rgba(0,30,70,0.45)] transition-colors hover:bg-[#edf5fb]"
+                    >
+                      <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-white/60 [animation-duration:2s]" />
+                      <CirclePlay className="relative h-9 w-9 transition-transform group-hover:scale-110" strokeWidth={2} />
+                    </motion.button>
+                  )}
               </div>
             </div>
           </div>
@@ -706,15 +721,6 @@ export default function ToughenedGlassERPPage() {
             </h3>
             <div className="mt-4 flex items-center justify-center gap-2 text-lg font-semibold text-[#003366]">
               <span>Know the exact production status of every customer order.</span>
-              <button
-                type="button"
-                aria-label="Start Live Order Progress Tracking animation"
-                title="Start animation"
-                onClick={() => setTrackingReplayKey((current) => current + 1)}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#004475] bg-white text-[#004475] transition hover:scale-105 hover:bg-[#edf5fb]"
-              >
-                <CirclePlay className="h-5 w-5" strokeWidth={2} />
-              </button>
             </div>
             <p className="mt-3 text-base leading-relaxed text-[#506478]">
               Get a complete view of order completion through overall progress percentages and individual production-stage percentages.
@@ -754,7 +760,31 @@ export default function ToughenedGlassERPPage() {
 
          
 
-          <AiOrderPlacementDemo key={trackingReplayKey} mode="tracking" />
+          <div className="relative mx-auto max-w-6xl">
+            <AiOrderPlacementDemo
+              key={trackingReplayKey}
+              mode="tracking"
+              onComplete={onTrackingComplete}
+            />
+            {/* Play again, once the animation has finished. It sits in the clear gap between the scan-code
+                label and the progress panel (41% across, half way down), so it covers none of their text.
+                It is removed the moment it is clicked, so it never shows while the animation plays. */}
+            {trackingDone && (
+              <motion.button
+                type="button"
+                aria-label="Play the Live Order Progress Tracking animation again"
+                title="Play animation"
+                onClick={replayTracking}
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.4, ease: "easeOut" }}
+                className="group absolute left-[41.2%] top-1/2 z-30 flex aspect-square w-[clamp(28px,4.6%,56px)] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#004475] bg-white text-[#004475] shadow-[0_10px_30px_rgba(0,30,70,0.35)] transition-colors hover:bg-[#edf5fb]"
+              >
+                <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-[#004475]/20 [animation-duration:2s]" />
+                <CirclePlay className="relative h-[60%] w-[60%] transition-transform group-hover:scale-110" strokeWidth={2} />
+              </motion.button>
+            )}
+          </div>
 
            <div className="mx-auto mt-8 grid max-w-5xl gap-5 md:grid-cols-3">
             {liveProgressNotes.map((n) => (

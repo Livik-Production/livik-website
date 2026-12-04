@@ -653,7 +653,7 @@ export default function ContactPage() {
                       <div className="flex items-center gap-3">
                         <BriefcaseBusiness className="w-5 h-5 text-[#1a1a1a]" />
                         <h4 className="text-lg font-bold leading-snug text-[#003366]">
-                          For Business Query
+                          For Business Enquiry 
                         </h4>
                       </div>
                       <a

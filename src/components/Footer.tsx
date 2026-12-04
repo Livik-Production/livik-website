@@ -385,7 +385,7 @@ const Footer = () => {
                 </div>
                 <div className="flex items-start text-sm">
                   <span className="font-bold text-black w-36 shrink-0">
-                    For Business Query
+                    For Business Enquiry
                   </span>
                   <span className="text-gray-600 font-medium">:</span>
                   <span className="pl-1.5 text-gray-600 font-medium hover:text-blue-600 transition-colors">
