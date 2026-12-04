@@ -647,7 +647,7 @@ const Navbar = () => {
           )}
         </AnimatePresence>
 
-        {/* Solutions Dropdown */}
+        {/* Solutions Dropdown: same look as the Industries dropdown (wide panel, two entries per row) */}
         <AnimatePresence>
           {activeDropdown === "solutions" && (
             <motion.div
@@ -655,14 +655,19 @@ const Navbar = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
-              className={`hidden md:block absolute left-1/2 top-full -translate-x-1/2 ${solutionsMenu.length > 1 ? "w-[90vw] max-w-3xl" : "w-max"} z-50 origin-top`}
-              // A single-entry dropdown is small, so it sits straight below the SOLUTIONS heading. Its
-              // positioning box changes (the scrolled navbar's blur makes the navbar itself that box), so
-              // the offset is measured against whatever box it is placed in.
+              className="hidden md:block absolute left-1/2 top-full -translate-x-1/2 w-[90vw] max-w-xl z-50 origin-top"
+              // Centred straight below the SOLUTIONS heading, kept 16px inside the window. Its positioning
+              // box changes (the scrolled navbar's blur makes the navbar itself that box), so the offset
+              // is measured against whatever box it is placed in.
               ref={(el) => {
                 const box = el?.offsetParent;
-                if (!el || !box || solutionsMenu.length !== 1 || solutionsX === null) return;
-                el.style.left = `${solutionsX - box.getBoundingClientRect().left}px`;
+                if (!el || !box || solutionsX === null) return;
+                const half = el.offsetWidth / 2;
+                const centre = Math.min(
+                  Math.max(solutionsX, half + 16),
+                  window.innerWidth - half - 16,
+                );
+                el.style.left = `${centre - box.getBoundingClientRect().left}px`;
               }}
               onMouseEnter={() => {
                 if (closeTimeoutRef.current) {
@@ -672,8 +677,8 @@ const Navbar = () => {
               }}
               onMouseLeave={handleMouseLeave}
             >
-              <div className="p-4 bg-white border border-gray-300 rounded-b-lg shadow-xl">
-                <div className={`mt-2 grid ${solutionsMenu.length > 1 ? "grid-cols-2" : "grid-cols-1"} gap-x-12 gap-y-6`}>
+              <div className="px-4 pt-4 pb-14 bg-white border border-gray-300 rounded-b-lg shadow-xl">
+                <div className="mt-2 grid grid-cols-2 gap-x-12 gap-y-6">
                   {solutionsMenu.map((item, idx) => (
                     <motion.div
                       key={item.name}

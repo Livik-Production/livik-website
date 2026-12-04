@@ -401,7 +401,7 @@ export default function ToughenedGlassERPPage() {
           unoptimized
           priority
           sizes="(min-width: 1024px) 80vw, 100vw"
-          className="order-last h-auto w-full [mask-image:linear-gradient(to_bottom,transparent,black_14%)] lg:order-none lg:h-[617px] lg:w-[80%] lg:ml-auto lg:object-cover lg:object-right lg:translate-x-[10px] lg:-translate-y-[24px] lg:origin-right lg:scale-[0.72] xl:scale-[0.92] lg:[mask-image:linear-gradient(to_right,transparent,black_8%),linear-gradient(to_bottom,transparent,black_5%,black_95%,transparent)] lg:[mask-composite:intersect]"
+          className="order-last h-auto w-full [mask-image:linear-gradient(to_bottom,transparent,black_14%)] lg:order-none lg:h-[617px] lg:w-[80%] lg:ml-auto lg:object-cover lg:object-[right_calc(50%_+_12px)] lg:translate-x-[10px] lg:-translate-y-[24px] lg:origin-right lg:scale-[0.72] xl:scale-[0.92] lg:[mask-image:linear-gradient(to_right,transparent,black_8%),linear-gradient(to_bottom,transparent,black_5%,black_95%,transparent)] lg:[mask-composite:intersect]"
         />
         <div className="relative pt-8 pb-2 md:pt-12 lg:absolute lg:inset-0 lg:flex lg:items-center lg:py-0 lg:-translate-y-2">
           <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-6 md:px-10 lg:pr-6 lg:pl-[max(12px,calc(32px_-_max(0px,(100vw_-_1400px)/2)))]">
