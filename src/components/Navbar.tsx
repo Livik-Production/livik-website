@@ -986,10 +986,17 @@ const Navbar = () => {
                                         onClick={() => setIsMobileMenuOpen(false)}
                                         className="flex items-center gap-4 text-base font-bold text-gray-300 hover:text-white transition-colors"
                                       >
-                                        <div className="h-7 w-7 rounded bg-blue-500/15 flex items-center justify-center text-blue-400">
-                                          <sol.icon size={16} />
+                                        <div className={`${item.id === "solutions" ? "h-12 w-12" : "h-7 w-7"} shrink-0 rounded bg-blue-500/15 flex items-center justify-center text-blue-400`}>
+                                          <sol.icon size={item.id === "solutions" ? 24 : 16} />
                                         </div>
-                                        {sol.name}
+                                        {item.id === "solutions" && "sub" in sol ? (
+                                          <div className="flex flex-col">
+                                            <span>{sol.name}</span>
+                                            <span className="text-xs font-medium text-gray-500">{sol.sub}</span>
+                                          </div>
+                                        ) : (
+                                          sol.name
+                                        )}
                                       </Link>
                                     ))}
                                   </div>
