@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Mail, Phone, MapPin, ArrowRight, CheckCircle, CheckCircle2 } from "lucide-react";
+import { Mail, Phone, MapPin, ArrowRight, CheckCircle, CheckCircle2, BriefcaseBusiness } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import emailjs from "emailjs-com";
 import { motion } from "framer-motion";
@@ -46,6 +46,30 @@ const servicesList = [
   "Staff Augmentation",
 ];
 
+// Options for "What service are you most interested in?". The first one is selected by default.
+const SERVICE_OPTIONS = [
+  "Glass ERP",
+  "Custom ERP Development",
+  "E-commerce",
+  "Software Development",
+  "Mobile App Development",
+  "Other",
+];
+const DEFAULT_SERVICE = SERVICE_OPTIONS[0];
+
+// Picks the option for a ?service= link, e.g. "Glass Manufacturing ERP" -> "Glass ERP".
+const matchServiceOption = (param: string) => {
+  const p = param.toLowerCase();
+  const exact = SERVICE_OPTIONS.find((opt) => opt.toLowerCase() === p);
+  if (exact) return exact;
+  if (p.includes("glass")) return "Glass ERP";
+  if (p.includes("erp")) return "Custom ERP Development";
+  if (p.includes("commerce")) return "E-commerce";
+  if (p.includes("mobile") || p.includes("app")) return "Mobile App Development";
+  if (p.includes("software")) return "Software Development";
+  return undefined;
+};
+
 const whyChooseBenefits = [
   "24-hour response guarantee",
   "Free project consultation",
@@ -59,7 +83,7 @@ export default function ContactPage() {
     name: "",
     email: "",
     whatsapp: "",
-    service: "Ecommerce Development",
+    service: DEFAULT_SERVICE,
     message: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,18 +96,7 @@ export default function ContactPage() {
       const params = new URLSearchParams(window.location.search);
       const serviceParam = params.get("service");
       if (serviceParam) {
-        const validOptions = [
-          "Ecommerce Development",
-          "ERP Systems",
-          "Software Outsourcing",
-          "Staff Augmentation",
-          "Dedicated Teams",
-        ];
-        const matched = validOptions.find(
-          (opt) =>
-            opt.toLowerCase() === serviceParam.toLowerCase() ||
-            opt.toLowerCase().includes(serviceParam.toLowerCase())
-        );
+        const matched = matchServiceOption(serviceParam);
         if (matched) {
           setFormData((prev) => ({ ...prev, service: matched }));
         }
@@ -146,7 +159,7 @@ export default function ContactPage() {
         name: "",
         email: "",
         whatsapp: "",
-        service: "Software Outsourcing",
+        service: DEFAULT_SERVICE,
         message: "",
       });
     } catch (error) {
@@ -261,7 +274,7 @@ export default function ContactPage() {
                               name: "",
                               email: "",
                               whatsapp: "",
-                              service: "Software Outsourcing",
+                              service: DEFAULT_SERVICE,
                               message: "",
                             });
                             setIsSubmitted(false);
@@ -291,7 +304,7 @@ export default function ContactPage() {
                               htmlFor="name"
                               className="text-lg font-medium text-[#1a1a1a] ml-1"
                             >
-                              Your name
+                              Your name :
                             </Label>
                             <Input
                               id="name"
@@ -310,7 +323,7 @@ export default function ContactPage() {
                               htmlFor="email"
                               className="text-lg font-medium text-[#1a1a1a] ml-1"
                             >
-                              Your work email
+                              Your work email :
                             </Label>
                             <Input
                               id="email"
@@ -330,7 +343,7 @@ export default function ContactPage() {
                               htmlFor="whatsapp"
                               className="text-lg font-medium text-[#1a1a1a] ml-1"
                             >
-                              Your WhatsApp Number (Optional)
+                              Your WhatsApp Number (Optional) :
                             </Label>
                             <Input
                               id="whatsapp"
@@ -349,13 +362,7 @@ export default function ContactPage() {
                               What service are you most interested in?
                             </Label>
                             <div className="flex flex-wrap gap-x-12 gap-y-6 ml-1 mt-5">
-                              {[
-                                "Ecommerce Development",
-                                "ERP Systems",
-                                "Software Outsourcing",
-                                "Staff Augmentation",
-                                "Dedicated Teams",
-                              ].map((opt) => (
+                              {SERVICE_OPTIONS.map((opt) => (
                                 <label
                                   key={opt}
                                   className="flex items-center gap-2 cursor-pointer group"
@@ -387,7 +394,7 @@ export default function ContactPage() {
                               htmlFor="message"
                               className="text-lg font-medium text-[#1a1a1a] ml-1"
                             >
-                              How can we help?
+                              Additional Details :
                             </Label>
                             <Textarea
                               id="message"
@@ -396,8 +403,17 @@ export default function ContactPage() {
                               rows={4}
                               value={formData.message}
                               onChange={handleInputChange}
-                              className="mt-3 rounded-lg bg-white border-gray-300 focus:border-black focus:ring-0 transition-all duration-300 text-lg p-4 resize-none"
-                              placeholder=""
+                              className={`mt-3 rounded-lg bg-white transition-all duration-300 text-lg p-4 resize-none ${
+                                // "Other" needs the details, so the box is highlighted to draw attention to it
+                                formData.service === "Other"
+                                  ? "border-2 border-[#0472f5] ring-4 ring-[#0472f5]/15 focus:border-[#0472f5] focus:ring-[#0472f5]/25"
+                                  : "border-gray-300 focus:border-black focus:ring-0"
+                              }`}
+                              placeholder={
+                                formData.service === "Other"
+                                  ? "Tell us which service you are looking for"
+                                  : ""
+                              }
                             />
                           </div>
                         </div>
@@ -502,7 +518,7 @@ export default function ContactPage() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
                   {/* Left Column: Office Cards */}
-                  <div className="md:col-span-7 space-y-6 order-1">
+                  <div className="md:col-span-7 xl:col-span-6 space-y-6 order-1">
                     {/* India Office Card */}
                     <div className="relative overflow-hidden rounded-[1.5rem] border border-gray-200 p-5 group bg-white hover:border-[#33a8d9]/30 transition-all duration-300">
                       <div className="relative z-10">
@@ -599,7 +615,7 @@ export default function ContactPage() {
                   </div>
 
                   {/* Right Column: Contact Methods */}
-                  <div className="md:col-span-5 flex flex-col gap-5 items-start justify-center order-2 md:pl-10">
+                  <div className="md:col-span-5 xl:col-span-6 flex flex-col gap-5 items-start justify-center order-2 min-w-0 md:pl-0 xl:pl-6">
                     {/* Call Section */}
                     <div className="space-y-2">
                       <div className="flex items-center gap-3">
@@ -629,6 +645,22 @@ export default function ContactPage() {
                         className="block text-sm font-medium text-[#1a1a1a] pl-8 hover:text-[#33a8d9] transition-colors"
                       >
                         info@liviktech.com
+                      </a>
+                    </div>
+
+                    {/* Business Query Section */}
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-3">
+                        <BriefcaseBusiness className="w-5 h-5 text-[#1a1a1a]" />
+                        <h4 className="text-lg font-bold leading-snug text-[#003366]">
+                          For Business Enquiry 
+                        </h4>
+                      </div>
+                      <a
+                        href="mailto:sales@liviktech.com"
+                        className="block text-sm font-medium text-[#1a1a1a] pl-8 hover:text-[#33a8d9] transition-colors"
+                      >
+                        sales@liviktech.com
                       </a>
                     </div>
                   </div>
