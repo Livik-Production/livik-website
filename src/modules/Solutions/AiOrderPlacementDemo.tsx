@@ -34,13 +34,14 @@ import {
 /**
  * Step-by-step animated demo (state `step`):
  *   2/3 the selected image or diagram card fades in
- *   4  the selected card moves to the left column
- *   5  the upload screen fades in on the right, already at full size
- *   6/7 the selected card glides from the left column into the PHOTO section
- *   8  the whole upload screen grows and centres in the section
+ *   4  the selected card moves to the top while the upload screen rises in below it
+ *      (tracking: the card moves to the left column)
+ *   5  (tracking) the upload screen fades in on the right
+ *   6/7 the selected card glides into the PHOTO section
+ *   8  the upload screen moves to the middle (tracking: grows and centres)
  *   9  cursor clicks the Upload button (it replaces "Add 7 row(s)")
  *  10  the PHOTO section is scanned (scan line sweeps over both photos)
- *  11  the extracted details fill the table on the right, row by row
+ *  11  the empty fields appear, then the extracted details slide in from the top in one motion
  *  12  the button changes to "Create Work Order" and the cursor clicks it
  *  13  the button is pressed: click effect and loader (left of the label) start together
  *  14  the upload screen slides out to the left; the Work Orders screen comes in (creating...)
@@ -57,12 +58,12 @@ import {
 // When (ms after the section scrolls into view) each step begins.
 // Increase these numbers to slow the whole sequence down.
 // Step 4 (the image moves left) comes just after the border light has gone round (GLOW_TIME).
-// Step 6 (the image glides into PHOTO) follows the upload screen's fade-in, and step 8 (the screen
-// grows) starts as soon as the image has landed.
+// Step 6 (the image glides into PHOTO) starts shortly after the upload screen is visible,
+// and step 8 (the screen moves to the middle) as soon as the image has landed.
 const SCHEDULE = [
-  0, 50, 900, 1500, 3200, 4300, 5100, 5200, 7000,
-  9000, 12900, 20300, 21800, 22800, 25000, 27000, 29200, 30600,
-  32500, 34000, 36100, 37900, 39400, 40900, 42400, 43900,
+  0, 50, 900, 1500, 2400, 2800, 4100, 4200, 6000,
+  8000, 11900, 17400, 18900, 19900, 22100, 24100, 26300, 27700,
+  29600, 31100, 33200, 35000, 36500, 38000, 39500, 41000,
 ];
 // The diagram demo plays the same steps, each one from the Upload click on this much shorter (ms).
 const DIAGRAM_STEP_CUT = 500;
@@ -121,9 +122,8 @@ const DIAGRAM_FILL: FillRow[] = [
 ];
 const ROW_PITCH = TABLE.h / FILL.length;
 const CELL_H = ROW_PITCH - 8;
-const FILL_ROW_GAP = 0.7; // seconds between rows
-const DIAGRAM_ROW_GAP = 1.5; // slower: fewer rows fill the same time
-const FILL_CELL_GAP = 0.09; // seconds between cells in a row
+const FIELDS_TIME = 0.5; // seconds for the empty fields to appear
+const FILL_TIME = 3.5; // seconds for the details to slide in
 const box = (x: number, rowIdx: number, w: number, h = CELL_H) => ({
   left: `${(x / IMG_W) * 100}%`,
   width: `${(w / IMG_W) * 100}%`,
@@ -137,7 +137,7 @@ const ENLARGE_TIME = 1.6;
 // Zoom-in on the right side of the Work Orders page while the kebab dropdown is used.
 const ZOOM = 1.4;
 const MOVE_TIME = 1.6; // seconds for each card move
-const UPLOAD_MOVE_TIME = 0.75; // faster move into the PHOTO section
+const UPLOAD_MOVE_TIME = 1.3; // move into the PHOTO section
 const TRACKING_DONE_DELAY = 1200; // after the last tracking stage, before the play button shows
 const ORDER_FINAL_LAYOUT_DELAY = 1000; // pause after the work order is created, before it moves right
 
@@ -151,7 +151,7 @@ const TILT_CORNERS: readonly Point[] = [
   [1587, 708],
   [856, 704],
 ];
-const TILT_FIT = 1.06; // tilted screen's overall width / flat panel width
+const TILT_FIT = 0.95; // tilted screen's overall width / flat panel width
 const TILT_GROW = 10; // px added to the tilted screen's width (height follows)
 // How far the tilted screen sits from the centre of its column, as a share of its width.
 const TILT_SHIFT_X = 0.035; // right
@@ -275,6 +275,47 @@ const NOTE_PANEL: Pose = { left: 17.5, top: 12, height: 38, width: 21.5 };
 const SKETCH_PANEL: Pose = { left: 19.5, top: 54, height: 35, width: 18.2 };
 const SKETCH_ORDER_PANEL: Pose = { left: 19.5, top: 17.3, height: 69.4, width: sketchWidth(69.4) };
 const NOTE_ORDER_PANEL: Pose = { left: 19.5, top: 24.7, height: 54.6, width: noteWidth(54.6) };
+// Order demo: it plays inside a half-width column, so the stage is stacked instead: the image on
+// top and the upload screen below it, at the full width so it can be read. Once the image has
+// landed in it, the screen moves to the middle.
+const STACK_H_OVER_W = 0.66; // stage height / stage width
+const STACK_SCREEN_W = 100; // screen width, % of stage width
+const STACK_SCREEN_H = (STACK_SCREEN_W * (IMG_H / IMG_W)) / STACK_H_OVER_W;
+const STACK_SCREEN_LEFT = (100 - STACK_SCREEN_W) / 2;
+const STACK_SCREEN_TOP = 100 - STACK_SCREEN_H;
+const STACK_ENLARGE_Y = `${50 - (STACK_SCREEN_TOP + STACK_SCREEN_H / 2)}%`; // to the middle
+const stackedCard = (ar: number, top: number, height: number): Pose => {
+  const width = height * STACK_H_OVER_W * ar;
+  return { left: (100 - width) / 2, top, height, width };
+};
+// A pose inside the side-by-side screen (right 82% of the stage), moved onto the stacked screen.
+const stackedPanel = (p: Pose): Pose => ({
+  left: STACK_SCREEN_LEFT + ((p.left - 18) / 82) * STACK_SCREEN_W,
+  width: ((p.width ?? 0) / 82) * STACK_SCREEN_W,
+  top: STACK_SCREEN_TOP + (p.top * STACK_SCREEN_H) / 100,
+  height: (p.height * STACK_SCREEN_H) / 100,
+});
+// Same centre, `k` times the size.
+const shrink = (p: Pose, k: number): Pose => {
+  const width = (p.width ?? 0) * k;
+  const height = p.height * k;
+  return {
+    left: p.left + ((p.width ?? 0) - width) / 2,
+    top: p.top + (p.height - height) / 2,
+    width,
+    height,
+  };
+};
+const NOTE_STACK = {
+  row: stackedCard(NOTE_AR, 18, 64), // centred, after reveal
+  top: stackedCard(NOTE_AR, 0.5, 30), // above the upload screen
+  panel: shrink(stackedPanel(NOTE_ORDER_PANEL), 0.8),
+};
+const SKETCH_STACK = {
+  row: stackedCard(SKETCH_AR, 8, 86),
+  top: stackedCard(SKETCH_AR, 0.5, 30),
+  panel: stackedPanel(SKETCH_ORDER_PANEL),
+};
 const pct = (p: Pose) => ({
   left: `${p.left}%`,
   top: `${p.top}%`,
@@ -770,7 +811,6 @@ export default function AiOrderPlacementDemo({
   const reduce = useReducedMotion();
   const isDiagram = mode === "order" && uploadType === "diagram";
   const fillRows = isDiagram ? DIAGRAM_FILL : FILL;
-  const fillRowGap = isDiagram ? DIAGRAM_ROW_GAP : FILL_ROW_GAP;
   const schedule = isDiagram ? DIAGRAM_SCHEDULE : SCHEDULE;
   const stepCut = isDiagram ? DIAGRAM_STEP_CUT : 0;
   const finalDelay = ORDER_FINAL_LAYOUT_DELAY - stepCut;
@@ -902,9 +942,7 @@ export default function AiOrderPlacementDemo({
     <section
       className={`${fillHeight ? "" : "overflow-hidden"} ${
         mode === "order"
-          ? fillHeight
-            ? "flex w-full flex-col justify-center"
-            : "w-full pt-0 pb-2"
+          ? "flex w-full flex-col justify-center"
           : "mx-auto mt-6 max-w-6xl rounded-3xl bg-gradient-to-br from-[#e9eeee] via-[#eef2f2] to-[#e4ebec]"
       }`}
     >
@@ -922,20 +960,30 @@ export default function AiOrderPlacementDemo({
               ? "mt-0"
               : fillHeight
                 ? "mt-3 py-[22%] lg:py-[15%]"
-                : "mt-3 py-[4.5%]"
+                : "" // no padding: the demo stays within the height of the text beside it
           }`}
           // the Work Orders screen is taller than the stage: make the stage exactly as tall
           style={mode === "tracking" ? { paddingBlock: "5.47%" } : undefined}
         >
           <motion.div
-            className={`relative aspect-[2.752] w-full ${fillHeight ? "invisible" : ""}`}
-            style={{ transformOrigin: "59% 50%" }}
+            className={`relative w-full ${fillHeight ? "invisible" : ""}`}
+            style={{
+              // the final (finished) layout keeps the short stage
+              aspectRatio: mode === "order" && !fillHeight ? 1 / STACK_H_OVER_W : 2.752,
+              transformOrigin: "59% 50%",
+            }}
             animate={
-              step >= 14
-                ? { scale: ENLARGE, x: "-115%", opacity: 0 }
-                : step >= 8
-                  ? { scale: ENLARGE, x: "-9%", opacity: 1 }
-                  : { scale: 1, x: "0%", opacity: 1 }
+              mode === "order"
+                ? step >= 14
+                  ? { x: "-115%", y: STACK_ENLARGE_Y, opacity: 0 }
+                  : step >= 8
+                    ? { x: "0%", y: STACK_ENLARGE_Y, opacity: 1 }
+                    : { x: "0%", y: "0%", opacity: 1 }
+                : step >= 14
+                  ? { scale: ENLARGE, x: "-115%", opacity: 0 }
+                  : step >= 8
+                    ? { scale: ENLARGE, x: "-9%", opacity: 1 }
+                    : { scale: 1, x: "0%", opacity: 1 }
             }
             transition={{
               duration: step >= 14 ? 1.2 : step >= 8 ? ENLARGE_TIME : 0,
@@ -944,14 +992,29 @@ export default function AiOrderPlacementDemo({
           >
             {/* Upload screen: the screenshot and everything drawn over it fade in as one piece */}
             <motion.div
-              className="absolute right-0 top-0 h-full w-[82%] [container-type:inline-size]"
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={
-                step >= 5
-                  ? { opacity: 1, scale: 1 }
-                  : { opacity: 0, scale: 0.98 }
+              className="absolute [container-type:inline-size]"
+              style={
+                mode === "order"
+                  ? {
+                      left: `${STACK_SCREEN_LEFT}%`,
+                      width: `${STACK_SCREEN_W}%`,
+                      bottom: 0,
+                      aspectRatio: IMG_W / IMG_H,
+                    }
+                  : { right: 0, top: 0, width: "82%", height: "100%" }
               }
-              transition={{ duration: step >= 5 ? 1.1 : 0, ease: "easeOut" }}
+              initial={{ opacity: 0, scale: 0.98, y: mode === "order" ? "30%" : "0%" }}
+              animate={
+                // order demo: the screen rises into place while the image moves to the top
+                step >= (mode === "order" ? 4 : 5)
+                  ? { opacity: 1, scale: 1, y: "0%" }
+                  : { opacity: 0, scale: 0.98, y: mode === "order" ? "30%" : "0%" }
+              }
+              transition={
+                mode === "order"
+                  ? { duration: step >= 4 ? MOVE_TIME : 0, ease }
+                  : { duration: step >= 5 ? 1.1 : 0, ease: "easeOut" }
+              }
             >
               {/* ERP screen */}
               <div
@@ -1082,93 +1145,114 @@ export default function AiOrderPlacementDemo({
                     height: `${(TABLE.h / IMG_H) * 100}%`,
                   }}
                 />
-                {fillRows.map((row, ri) => {
-                  const rowDelay = ri * fillRowGap;
+                {/* After the scan the empty fields appear first, then all the details come in
+                    together: one reveal that slides down from the top */}
+                {[false, true].map((details) => {
                   const on = step >= 11;
-                  const wipe = (d: number, dur = 0.35) => ({
-                    initial: { clipPath: "inset(0 100% 0 0)" },
-                    animate: {
-                      clipPath: on ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)",
-                    },
-                    transition: { duration: on ? dur : 0, delay: on ? d : 0 },
-                  });
+                  const hidden = details
+                    ? { opacity: 0, y: "-1%", clipPath: "inset(0 0 100% 0)" } // small slide: values stay in their fields
+                    : { opacity: 0, y: "0%", clipPath: "inset(0 0 0% 0)" };
                   return (
-                    <Fragment key={ri}>
-                      {/* checkbox + delete button */}
-                      <span
-                        className="absolute flex items-center justify-center rounded-[2px] bg-[#1d6fe0] text-[0.7cqw] leading-none text-white"
-                        style={box(496, ri, 16, 16)}
-                      >
-                        ✓
-                      </span>
-                      <span
-                        className={`absolute flex items-center justify-center rounded-lg bg-red-50 ${"group" in row ? "opacity-40" : ""}`}
-                        style={box(1805, ri, 43)}
-                      >
-                        <Trash2 className="h-[45%] w-[40%] text-red-400" />
-                      </span>
+                    <motion.div
+                      key={details ? "details" : "fields"}
+                      className="absolute inset-0"
+                      initial={hidden}
+                      animate={on ? { opacity: 1, y: "0%", clipPath: "inset(0 0 0% 0)" } : hidden}
+                      transition={{
+                        duration: on ? (details ? FILL_TIME : FIELDS_TIME) : 0,
+                        delay: on && details ? FIELDS_TIME : 0,
+                        ease: details ? "linear" : "easeInOut",
+                      }}
+                    >
+                  {fillRows.map((row, ri) => {
+                    return (
+                      <Fragment key={ri}>
+                        {/* checkbox + delete button */}
+                        {!details && (
+                          <>
+                        <span
+                          className="absolute flex items-center justify-center rounded-[2px] bg-[#1d6fe0] text-[0.7cqw] leading-none text-white"
+                          style={box(496, ri, 16, 16)}
+                        >
+                          ✓
+                        </span>
+                        <span
+                          className={`absolute flex items-center justify-center rounded-lg bg-red-50 ${"group" in row ? "opacity-40" : ""}`}
+                          style={box(1805, ri, 43)}
+                        >
+                          <Trash2 className="h-[45%] w-[40%] text-red-400" />
+                        </span>
+                          </>
+                        )}
 
-                      {"group" in row ? (
-                        <>
-                          <span
-                            className="absolute rounded-md border border-teal-200 bg-[#f4fffd]"
-                            style={box(541, ri, 1022)}
-                          />
-                          <motion.span
-                            className="absolute flex items-center pl-[1.2%] text-[1.05cqw] font-medium text-slate-800"
-                            style={box(541, ri, 1000)}
-                            {...wipe(rowDelay + 0.1, 0.5)}
-                          >
-                            {row.group}
-                          </motion.span>
-                          <motion.span
-                            className="absolute flex items-center justify-center text-[0.78cqw] font-semibold text-teal-700"
-                            style={box(1575, ri, 215)}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: on ? 1 : 0 }}
-                            transition={{
-                              duration: on ? 0.4 : 0,
-                              delay: on ? rowDelay + 0.5 : 0,
-                            }}
-                          >
-                            {row.count}
-                          </motion.span>
-                        </>
-                      ) : (
-                        COLS.map(([x, w], ci) => (
-                          <Fragment key={ci}>
+                        {"group" in row ? (
+                          <>
+                            {!details && (
                             <span
-                              className="absolute rounded-md border border-slate-200 bg-white"
-                              style={box(x, ri, w)}
+                              className="absolute rounded-md border border-teal-200 bg-[#f4fffd]"
+                              style={box(541, ri, 1022)}
                             />
-                            {row.cells[ci] && (
-                              <motion.span
-                                className="absolute flex items-center justify-center text-[1.05cqw] font-medium text-slate-800"
-                                style={box(x, ri, w)}
-                                {...wipe(rowDelay + ci * FILL_CELL_GAP)}
-                              >
-                                {row.cells[ci]}
-                              </motion.span>
                             )}
-                          </Fragment>
-                        ))
-                      )}
-
-                      {/* row highlight flash */}
-                      <motion.span
-                        className="absolute rounded-md bg-[#33a8d9]/15"
-                        style={box(541, ri, 1249)}
-                        initial={{ opacity: 0 }}
-                        animate={on ? { opacity: [0, 1, 0] } : { opacity: 0 }}
-                        transition={{
-                          duration: on ? 0.9 : 0,
-                          delay: on ? rowDelay : 0,
-                        }}
-                      />
-                    </Fragment>
+                            {details && (
+                              <>
+                            <span
+                              className="absolute flex items-center pl-[1.2%] text-[1.05cqw] font-medium text-slate-800"
+                              style={box(541, ri, 1000)}
+                            >
+                              {row.group}
+                            </span>
+                            <span
+                              className="absolute flex items-center justify-center text-[0.78cqw] font-semibold text-teal-700"
+                              style={box(1575, ri, 215)}
+                            >
+                              {row.count}
+                            </span>
+                              </>
+                            )}
+                          </>
+                        ) : (
+                          COLS.map(([x, w], ci) => (
+                            <Fragment key={ci}>
+                              {!details && (
+                                <span
+                                className="absolute rounded-md border border-slate-200 bg-white"
+                                style={box(x, ri, w)}
+                              />
+                              )}
+                              {details && row.cells[ci] && (
+                                <span
+                                  className="absolute flex items-center justify-center text-[1.05cqw] font-medium text-slate-800"
+                                  style={box(x, ri, w)}
+                                >
+                                  {row.cells[ci]}
+                                </span>
+                              )}
+                            </Fragment>
+                          ))
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                    </motion.div>
                   );
                 })}
               </motion.div>
+
+              {/* 10 — small loader in the middle of the table while the photo is scanned */}
+              {step === 10 && (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute z-20 flex items-center justify-center"
+                  style={{
+                    left: imgPct(TABLE.x, IMG_W),
+                    top: imgPct(TABLE.y, IMG_H),
+                    width: imgPct(TABLE.w, IMG_W),
+                    height: imgPct(TABLE.h, IMG_H),
+                  }}
+                >
+                  <Loader2 className="h-[4cqw] w-[4cqw] animate-spin text-[#0c78b8]" />
+                </div>
+              )}
 
               {/* 10 — Scan of the PHOTO section after Upload is clicked */}
               {step === 10 && (
@@ -1284,17 +1368,17 @@ export default function AiOrderPlacementDemo({
                   pose={
                     mode === "order"
                       ? step >= 6
-                        ? NOTE_ORDER_PANEL
+                        ? NOTE_STACK.panel
                         : step >= 4
-                          ? NOTE_LEFT
-                          : NOTE_ROW
+                          ? NOTE_STACK.top
+                          : NOTE_STACK.row
                       : step >= 6
                         ? NOTE_PANEL
                         : step >= 4
                           ? NOTE_LEFT
                           : NOTE_ROW
                   }
-                  row={NOTE_ROW}
+                  row={mode === "order" ? NOTE_STACK.row : NOTE_ROW}
                   src="/images/ai-order/handwritten-note.png"
                   alt="Handwritten glass order note with sizes and thickness"
                   width={354}
@@ -1313,17 +1397,17 @@ export default function AiOrderPlacementDemo({
                   pose={
                     mode === "order"
                       ? step >= 6
-                        ? SKETCH_ORDER_PANEL
+                        ? SKETCH_STACK.panel
                         : step >= 4
-                          ? SKETCH_LEFT
-                          : SKETCH_ROW
+                          ? SKETCH_STACK.top
+                          : SKETCH_STACK.row
                       : step >= 7
                         ? SKETCH_PANEL
                         : step >= 4
                           ? SKETCH_LEFT
                           : SKETCH_ROW
                   }
-                  row={SKETCH_ROW}
+                  row={mode === "order" ? SKETCH_STACK.row : SKETCH_ROW}
                   src="/images/ai-order/door-sketch.png"
                   alt="Hand-drawn glass door sketch with dimensions"
                   width={1154}

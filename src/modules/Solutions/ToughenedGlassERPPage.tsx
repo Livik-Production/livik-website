@@ -8,6 +8,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import "../Services/WhyChoose.css";
 import AiOrderPlacementDemo, { GLIDE_TIME } from "./AiOrderPlacementDemo";
+import GlassFeatureShowcase from "@/components/GlassFeatureShowcase";
+import GlassFeatureShowcaseSplit from "@/components/GlassFeatureShowcaseSplit";
 
 // Left text of the AI section after the demo has played: 9 lines, one after another, the last one
 // finishing exactly when the screen lands on the right.
@@ -516,11 +518,11 @@ export default function ToughenedGlassERPPage() {
       </section> */}
 
       <section
-        className="relative overflow-hidden border-b border-white/15 pt-6 pb-12 text-white md:pt-8 md:pb-12"
+        className="relative overflow-hidden border-b border-white/15 pt-5 pb-5 text-white md:pt-6 md:pb-6"
         style={{ background: aiSectionBackground }}
       >
         <DotPattern />
-        <div className="relative z-10 mx-auto max-w-7xl px-6 md:px-10">
+        <div className="relative z-10 mx-auto max-w-[1400px] px-6 md:px-8">
           <ScrollReveal className="mx-auto max-w-3xl text-center">
             <h2 className="text-3xl md:text-4xl lg:text-4xl font-bold text-white">
               AI-Powered Features for{" "}
@@ -591,14 +593,11 @@ export default function ToughenedGlassERPPage() {
                 orderInputType === "image" ? "order-image-tab" : "order-diagram-tab"
               }
               tabIndex={0}
-              className={`grid items-stretch gap-6 ${
-                orderDemoComplete ? "lg:grid-cols-[0.95fr_1.05fr]" : "grid-cols-1"
-              }`}
+              className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[0.76fr_1.24fr]"
             >
-              {orderDemoComplete && (
                   <div
                     key={orderInputType}
-                    className="min-w-0 p-6 md:p-8"
+                    className="min-w-0 p-4 md:px-4 md:py-3"
                   >
                     <motion.div {...orderTextLine(0)} className="flex items-start gap-4">
                       {/* <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-[#003366]">1</span> */}
@@ -632,8 +631,7 @@ export default function ToughenedGlassERPPage() {
                         : "Turn drawing specifications into reviewable digital orders with less manual entry."}
                     </motion.p>
                   </div>
-                )}
-              <div className={`relative min-w-0 ${orderDemoComplete ? "flex" : ""}`}>
+              <div className="relative flex min-w-0">
                 <AiOrderPlacementDemo
                   key={`${orderInputType}-${orderDemoReplayKey}`}
                   uploadType={orderInputType}
@@ -664,6 +662,9 @@ export default function ToughenedGlassERPPage() {
           </div>
         </div>
       </section>
+
+      <GlassFeatureShowcase />
+      <GlassFeatureShowcaseSplit />
 
       {/* Feature 2 */}
       <section className="relative overflow-hidden bg-[#004475] text-white py-12 md:py-12">
