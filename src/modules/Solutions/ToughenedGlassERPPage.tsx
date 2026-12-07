@@ -9,6 +9,7 @@ import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import "../Services/WhyChoose.css";
 import AiOrderPlacementDemo, { GLIDE_TIME } from "./AiOrderPlacementDemo";
 import GlassFeatureShowcase from "@/components/GlassFeatureShowcase";
+import IntroVideoThen from "@/components/IntroVideoThen";
 import GlassFeatureShowcaseSplit from "@/components/GlassFeatureShowcaseSplit";
 
 // Left text of the AI section after the demo has played: 9 lines, one after another, the last one
@@ -398,7 +399,7 @@ export default function ToughenedGlassERPPage() {
     },
   });
   return (
-    <main>
+    <main className="[overflow-anchor:none]">
       <section className="relative isolate flex flex-col overflow-hidden bg-[#f3f8fe] lg:block">
         {/* Phones/tablets: text first, full image below. Desktop: image sets the section height and the text sits over its faded left side. */}
         <Image
@@ -489,34 +490,13 @@ export default function ToughenedGlassERPPage() {
           </div>
         </div>
       </section>
-      {/* <section className="bg-slate-200 py-14 md:py-16">
-        <div className="mx-auto max-w-7xl px-6 md:px-10">
-          <ScrollReveal className="mx-auto max-w-3xl text-center">
-            <h2 className="text-3xl md:text-4xl font-bold text-[#004475]">
-              Modern Glass Manufacturing ERP Built for Your Factory
-            </h2>
-          </ScrollReveal>
-          <div className="mx-auto mt-10 grid max-w-6xl gap-6 lg:grid-cols-[1.4fr_1fr]">
-            <ScrollReveal className="rounded-3xl border border-gray-300 bg-white p-6 shadow-[0_4px_20px_rgba(0,68,117,0.06)] md:p-8">
-              <p className="text-base leading-relaxed text-[#506478] md:text-lg">
-                Running a toughened glass manufacturing business involves more than cutting and processing glass. Managing customer enquiries, multiple glass specifications, raw material inventory, production schedules, machine utilization, wastage, customer payments and dispatch requires coordination across your entire factory.
-              </p>
-              <p className="mt-4 text-base leading-relaxed text-[#506478] md:text-lg">
-                Traditional registers, spreadsheets and disconnected software make it difficult to maintain accurate information and track production in real time.
-              </p>
-            </ScrollReveal>
-            <ScrollReveal className="flex flex-col justify-center rounded-3xl bg-gradient-to-br from-[#003366] via-[#004475] to-[#0b5370] p-6 text-white shadow-xl md:p-8">
-              <p className="text-xl font-bold leading-snug md:text-2xl">
-                Glass ERP by Livik Tech brings your entire manufacturing operation together.
-              </p>
-              <p className="mt-4 text-sm leading-relaxed text-blue-100 md:text-base">
-                Whether you manage a single glass processing unit or multiple manufacturing plants, our Glass Manufacturing ERP helps you streamline workflows, reduce repetitive data entry and improve operational efficiency.
-              </p>
-            </ScrollReveal>
-          </div>
-        </div>
-      </section> */}
 
+      {/* The intro video plays first, then the showcase takes its place */}
+      <IntroVideoThen src="/videos/glass-erp-intro.mp4">
+        <GlassFeatureShowcase />
+      </IntroVideoThen>
+
+      {false && (
       <section
         className="relative overflow-hidden border-b border-white/15 pt-5 pb-5 text-white md:pt-6 md:pb-6"
         style={{ background: aiSectionBackground }}
@@ -662,9 +642,7 @@ export default function ToughenedGlassERPPage() {
           </div>
         </div>
       </section>
-
-      <GlassFeatureShowcase />
-      <GlassFeatureShowcaseSplit />
+      )}
 
       {/* Feature 2 */}
       <section className="relative overflow-hidden bg-[#004475] text-white py-12 md:py-12">

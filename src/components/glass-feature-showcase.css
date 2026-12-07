@@ -16,6 +16,20 @@
   font-family: "Outfit", sans-serif;
 }
 
+.glass-showcase-wrap-animated {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+.glass-showcase-wrap-background {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: #c4bbdf;
+}
+
 .glass-showcase {
   position: relative;
   isolation: isolate;
@@ -23,7 +37,7 @@
   width: min(100%, 1440px);
   min-height: 0;
   margin: 0 auto;
-  padding: clamp(24px, 3vw, 44px) clamp(24px, 5vw, 72px);
+  padding: clamp(14px, 1.5vw, 22px) clamp(24px, 5vw, 72px);
   border: 1px solid rgba(255,255,255,.13);
   border-radius: 18px;
   color: #f5f3fb;
@@ -32,6 +46,19 @@
     radial-gradient(ellipse at 12% 100%, rgba(99, 81, 142, .13), transparent 38%),
     #101114;
   box-shadow: 0 24px 70px rgba(22, 17, 39, .18);
+}
+
+.glass-showcase-animated-background { background: transparent; }
+.glass-showcase-background {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 76% 22%, rgba(65, 78, 110, .17), transparent 36%),
+    radial-gradient(ellipse at 12% 100%, rgba(99, 81, 142, .13), transparent 38%),
+    #101114;
 }
 
 .glass-showcase-grain {
@@ -61,11 +88,18 @@
   line-height: 1.08;
 }
 .glass-showcase-heading h2 span { color: #aaa0d0; }
+/* same white-to-sky gradient as the AI-Powered Features heading above */
+.glass-showcase-heading h2 span.heading-gradient {
+  background: linear-gradient(to right, #fff, #7dd3fc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 
 .glass-stage {
   position: relative;
   min-height: 0;
-  margin-top: 45px;
+  margin-top: 65px;
 }
 /* zig-zag: image + text on the first row, text + image on the second */
 .glass-overview {
@@ -105,6 +139,12 @@
 /* both rows run edge to edge, with the same space between image and text */
 .feature-info-handwritten { padding-left: 36px; }
 .feature-info-diagram { padding-right: 36px; }
+.feature-info-handwritten .glass-demo-lead { font-size: 17.5px; }
+.feature-info-handwritten .glass-demo-description { font-size: 16.5px; }
+.feature-info-handwritten .glass-demo-callout { font-size: 15.5px; }
+.feature-info-diagram .glass-demo-lead { font-size: 17.5px; }
+.feature-info-diagram .glass-demo-description { font-size: 16.5px; }
+.feature-info-diagram .glass-demo-callout { font-size: 15.5px; }
 .feature-info h3 {
   margin: 0 0 18px;
   color: #f7f5fc;
@@ -123,6 +163,8 @@
   font-size: 14px;
   line-height: 1.5;
 }
+.feature-info-handwritten li { font-size: 15.5px; }
+.feature-info-diagram li { font-size: 15.5px; }
 .feature-card-shade {
   position: absolute;
   inset: 35% 0 0;
@@ -286,7 +328,7 @@
 
 @media (max-width: 760px) {
   .glass-showcase-wrap { padding: 14px; }
-  .glass-showcase { min-height: auto; padding: 30px 22px 22px; border-radius: 14px; }
+  .glass-showcase { min-height: auto; padding: 18px 22px; border-radius: 14px; }
   .glass-showcase-heading h2 { font-size: clamp(29px, 8vw, 42px); }
   .glass-overview { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .feature-card-handwritten, .feature-info-handwritten,

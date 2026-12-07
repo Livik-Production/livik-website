@@ -43,6 +43,7 @@ export default function GlassFeatureShowcaseSplit() {
       <div className="glass-showcase" aria-label="AI glass order demonstrations">
         <div className="glass-showcase-grain" aria-hidden="true" />
 
+        {/* 
         <header className="glass-showcase-heading">
           <p className="glass-kicker">BUILT FOR GLASS MANUFACTURING</p>
           <h2>
@@ -51,6 +52,7 @@ export default function GlassFeatureShowcaseSplit() {
             <span>digital orders.</span>
           </h2>
         </header>
+        */}
 
         <div className="glass-stage">
           {playing ? (

@@ -33,7 +33,7 @@ export const features = {
       ],
       note: "Spend less time entering data and more time serving your customers.",
     },
-    image: "/images/handwritten-note.png",
+    image: "/images/glass-handwritten-order-thumbnail.png",
     imageAlt: "Original handwritten glass size enquiry sheet",
     label: "Handwritten Image",
     action: "Explore handwritten order capture",
@@ -63,7 +63,7 @@ export const features = {
       ],
       note: "Turn drawing specifications into reviewable digital orders with less manual entry.",
     },
-    image: "/images/glass-diagram.png",
+    image: "/images/glass-diagram-thumbnail.jpg",
     imageAlt: "Original hand-drawn glass door dimension sketch",
     label: "Glass Diagram",
     action: "Explore diagram recognition",
@@ -74,7 +74,16 @@ export const features = {
 function FeatureInfo({ id }: { id: FeatureId }) {
   const { full } = features[id];
   return (
-    <div className={`feature-info feature-info-${id}`}>
+    <motion.div
+      className={`feature-info feature-info-${id}`}
+      initial={{ opacity: 0, x: id === "handwritten" ? -16 : 16 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{
+        duration: 0.5,
+        delay: id === "handwritten" ? 0.24 : 0.38,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+    >
       <h3>{full.title}</h3>
       <p className="glass-demo-lead">{full.lead}</p>
       <p className="glass-demo-description">{full.description}</p>
@@ -87,15 +96,24 @@ function FeatureInfo({ id }: { id: FeatureId }) {
         ))}
       </ul>
       <p className="glass-demo-callout">{full.note}</p>
-    </div>
+    </motion.div>
   );
 }
 
 // The order animation of the AI-Powered Features section; it can be replayed once it has finished.
-export function FeatureDemo({ id }: { id: FeatureId }) {
+export function FeatureDemo({
+  id,
+  onComplete: onFinished,
+}: {
+  id: FeatureId;
+  onComplete?: () => void;
+}) {
   const [done, setDone] = useState(false);
   const [run, setRun] = useState(0);
-  const onComplete = useCallback(() => setDone(true), []);
+  const onComplete = useCallback(() => {
+    setDone(true);
+    onFinished?.();
+  }, [onFinished]);
   return (
     <div className="glass-demo-player">
       <AiOrderPlacementDemo
@@ -125,7 +143,7 @@ export function FeatureDemo({ id }: { id: FeatureId }) {
 const cardMotion = {
   initial: { opacity: 0, y: 22, scale: 0.97 },
   animate: { opacity: 1, y: 0, scale: 1 },
-  transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] as const },
+  transition: { duration: 0.7, delay: 0.16, ease: [0.22, 1, 0.36, 1] as const },
 };
 
 export default function GlassFeatureShowcase() {
@@ -136,8 +154,22 @@ export default function GlassFeatureShowcase() {
   const restore = () => setActive(null);
 
   return (
-    <section className="glass-showcase-wrap">
-      <div className="glass-showcase" aria-label="AI glass manufacturing features">
+    <section className="glass-showcase-wrap glass-showcase-wrap-animated">
+      <motion.div
+        className="glass-showcase-wrap-background"
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.9, ease: "easeOut" }}
+      />
+      <div className="glass-showcase glass-showcase-animated-background" aria-label="AI glass manufacturing features">
+        <motion.div
+          className="glass-showcase-background"
+          aria-hidden="true"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.9, ease: "easeOut" }}
+        />
         <div className="glass-showcase-grain" aria-hidden="true" />
 
         <header className="glass-showcase-heading">
@@ -147,26 +179,28 @@ export default function GlassFeatureShowcase() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            BUILT FOR GLASS MANUFACTURING
+            
           </motion.p>
           <motion.h2
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.08 }}
+            transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
           >
-            Transforming enquiries into
+            AI-Powered Features for
             <br />
-            <span>digital orders.</span>
+            <span className="heading-gradient">
+              Modern Glass Manufacturers
+            </span>
           </motion.h2>
         </header>
 
         <div className={`glass-stage ${active ? "is-active" : ""}`}>
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence mode="wait">
             {!selected ? (
               <motion.div
                 key="overview"
                 className="glass-overview"
-                initial={{ opacity: 0 }}
+                initial={{ opacity: 1 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0, transition: { duration: 0.2 } }}
               >
@@ -196,7 +230,7 @@ export default function GlassFeatureShowcase() {
                   onClick={() => setActive("diagram")}
                   aria-label="Play Glass Diagram demonstration"
                   {...cardMotion}
-                  transition={{ ...cardMotion.transition, delay: 0.12 }}
+                  transition={{ ...cardMotion.transition, delay: 0.3 }}
                   whileHover={{ y: -7, scale: 1.025 }}
                   whileTap={{ scale: 0.985 }}
                 >
@@ -222,7 +256,7 @@ export default function GlassFeatureShowcase() {
                 exit={{ opacity: 0, y: -12 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               >
-                <FeatureDemo key={selected.id} id={selected.id} />
+                <FeatureDemo key={selected.id} id={selected.id} onComplete={restore} />
 
                 <motion.div
                   className="glass-demo-copy"
