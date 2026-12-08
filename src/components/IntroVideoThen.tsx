@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useInView } from "framer-motion";
+import { useKeepViewOnResize } from "@/hooks/use-keep-view-on-resize";
 
 /**
  * Plays an intro video once (muted, no controls) when it scrolls into view, then fades it out and
@@ -16,27 +17,8 @@ export default function IntroVideoThen({ src, children }: { src: string; childre
   const [showContent, setShowContent] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  // This block changes height when the video gives way to the content, and again whenever the content
-  // switches between its overview and a demo. If the reader has already scrolled past it (to the
-  // Live Order Progress Tracking section, say), that change would push the page they are looking at
-  // up or down. Move the scroll position by the same amount so the view stays put. A ResizeObserver
-  // runs before the frame is painted, so this also holds through the height animation.
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    let lastHeight = wrap.offsetHeight;
-    const observer = new ResizeObserver(() => {
-      const height = wrap.offsetHeight;
-      const change = height - lastHeight;
-      lastHeight = height;
-      if (!change) return;
-      const navBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
-      const bottomBefore = wrap.getBoundingClientRect().bottom - change;
-      if (bottomBefore <= navBottom) window.scrollBy(0, change);
-    });
-    observer.observe(wrap);
-    return () => observer.disconnect();
-  }, []);
+  // Keeps the page still for a reader below this block while it changes height (video to contents).
+  useKeepViewOnResize(wrapRef);
 
   useEffect(() => {
     const video = ref.current;

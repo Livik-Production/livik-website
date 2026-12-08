@@ -810,7 +810,7 @@ type AiOrderPlacementDemoProps = {
   mode?: "order" | "tracking";
   uploadType?: "image" | "diagram";
   onComplete?: () => void;
-  /** Start at once instead of waiting for the demo to scroll into view (used for replays). */
+  /** Start without waiting for the first 75% view (tracking: used when the loop restarts). */
   playImmediately?: boolean;
 };
 
@@ -831,6 +831,9 @@ export default function AiOrderPlacementDemo({
       ? { once: true, amount: 0.75, margin: "-80px 0px 0px 0px" }
       : { once: true, amount: 0.3 },
   );
+  // Tracking only: whether the demo is on screen right now. Its clock runs only while it is, so
+  // scrolling away pauses the animation and coming back carries on from the same point.
+  const onScreen = useInView(ref, { amount: 0.3 });
   const reduce = useReducedMotion();
   const isDiagram = mode === "order" && uploadType === "diagram";
   const fillRows = isDiagram ? DIAGRAM_FILL : FILL;
@@ -912,6 +915,7 @@ export default function AiOrderPlacementDemo({
 
   useEffect(() => {
     if (!autoplay) return;
+    if (mode === "tracking") return; // runs on its own clock below
     if (!inView && !playImmediately) return;
     const finish = () => {
       if (!reduce) fromRect.current = panelRef.current?.getBoundingClientRect() ?? null;
@@ -919,12 +923,7 @@ export default function AiOrderPlacementDemo({
     };
     if (reduce) {
       const timers = [setTimeout(() => setStep(lastStep), 0)];
-      if (mode === "order" && onComplete) {
-        timers.push(setTimeout(finish, finalDelay));
-      }
-      if (mode === "tracking" && onComplete) {
-        timers.push(setTimeout(onComplete, 0));
-      }
+      if (onComplete) timers.push(setTimeout(finish, finalDelay));
       return () => timers.forEach(clearTimeout);
     }
     const segmentStart = firstStep === 0 ? 0 : schedule[firstStep - 1];
@@ -942,12 +941,6 @@ export default function AiOrderPlacementDemo({
         ),
       );
     }
-    // Tracking: reports the end once the last stage has completed and settled.
-    if (mode === "tracking" && onComplete) {
-      timers.push(
-        setTimeout(onComplete, schedule[lastStep - 1] - segmentStart + TRACKING_DONE_DELAY),
-      );
-    }
     return () => timers.forEach(clearTimeout);
   }, [
     autoplay,
@@ -961,6 +954,41 @@ export default function AiOrderPlacementDemo({
     reduce,
     schedule,
   ]);
+
+  // Tracking: the stages advance on a clock that counts only while the demo is on screen, so it pauses
+  // when the reader scrolls away and resumes from the same moment when they come back. Once the last
+  // stage has completed and settled it reports the end (the page then starts the next loop).
+  const trackingElapsed = useRef(0);
+  const trackingReported = useRef(false);
+  const trackingRunning =
+    mode === "tracking" && autoplay && !reduce && (inView || playImmediately) && onScreen;
+  useEffect(() => {
+    // Reduced motion: show the finished stages straight away, with no loop.
+    if (!(mode === "tracking" && autoplay && reduce)) return;
+    const timer = setTimeout(() => setStep(lastStep), 0);
+    return () => clearTimeout(timer);
+  }, [autoplay, lastStep, mode, reduce]);
+  useEffect(() => {
+    if (!trackingRunning) return;
+    const segmentStart = schedule[firstStep - 1];
+    const offsets = schedule.slice(firstStep, lastStep).map((ms) => ms - segmentStart);
+    const end = offsets[offsets.length - 1] + TRACKING_DONE_DELAY;
+    let last = performance.now();
+    const tick = () => {
+      const now = performance.now();
+      trackingElapsed.current += now - last;
+      last = now;
+      const elapsed = trackingElapsed.current;
+      setStep(firstStep + offsets.filter((ms) => ms <= elapsed).length);
+      if (elapsed >= end && !trackingReported.current) {
+        trackingReported.current = true;
+        onComplete?.();
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 50);
+    return () => clearInterval(timer);
+  }, [firstStep, lastStep, onComplete, schedule, trackingRunning]);
 
   return (
     <section

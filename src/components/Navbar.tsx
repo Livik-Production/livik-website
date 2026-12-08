@@ -345,6 +345,27 @@ const Navbar = () => {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
 
+  // The navbar is fixed over the page; a spacer holds its normal (unscrolled) height in the layout so
+  // its shrink/expand animation never moves the page. The height is measured only while the navbar is
+  // at rest in its full style: straight away on first load, otherwise once the expand animation
+  // (700ms) has finished, so the spacer never follows the animation.
+  const headerRef = useRef<HTMLElement>(null);
+  const [spacerHeight, setSpacerHeight] = useState<number | null>(null);
+  const measuredOnce = useRef(false);
+  useEffect(() => {
+    if (isScrolled) return;
+    const header = headerRef.current;
+    if (!header) return;
+    const measure = () => setSpacerHeight(header.getBoundingClientRect().height);
+    const timer = setTimeout(measure, measuredOnce.current ? 750 : 0);
+    measuredOnce.current = true;
+    window.addEventListener("resize", measure);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", measure);
+    };
+  }, [isScrolled, pathname]);
+
   // Handle click outside mobile menu
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
@@ -386,7 +407,15 @@ const Navbar = () => {
   if (pathname === "/maintenance") return null;
 
   return (
-    <header className={`sticky top-0 z-50 transition-all duration-700 ease-in-out w-full flex justify-center pointer-events-none ${isScrolled ? 'pt-4' : ''}`}>
+    <>
+    {/* Holds the navbar's normal height in the layout (see spacerHeight). Until it is measured, the
+        usual heights are used: 61px on phones, 73px on tablets, 65.5px from 1280px up. */}
+    <div
+      aria-hidden
+      className="h-[61px] w-full shrink-0 md:h-[73px] xl:h-[65.5px]"
+      style={spacerHeight ? { height: spacerHeight } : undefined}
+    />
+    <header ref={headerRef} className={`fixed inset-x-0 top-0 z-50 transition-all duration-700 ease-in-out w-full flex justify-center pointer-events-none ${isScrolled ? 'pt-4' : ''}`}>
       <nav
         ref={navRef}
         className={`pointer-events-auto transition-all duration-700 ease-in-out mx-auto ${isScrolled
@@ -1029,6 +1058,7 @@ const Navbar = () => {
         )}
       </AnimatePresence>
     </header>
+    </>
   );
 };
 

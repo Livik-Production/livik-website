@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import AiOrderPlacementDemo from "@/modules/Solutions/AiOrderPlacementDemo";
+import { useKeepViewOnResize } from "@/hooks/use-keep-view-on-resize";
 import "./glass-feature-showcase.css";
 
 export type FeatureId = "handwritten" | "diagram";
@@ -157,6 +158,10 @@ export default function GlassFeatureShowcase() {
   // tall overview for the shorter demo, which would leave the view below the section; bring the
   // top of the stage back under the sticky navbar so the demo plays in view, as the first one does.
   const stageRef = useRef<HTMLDivElement>(null);
+  // The section changes height when it switches between the two cards and a demo (a demo that finishes
+  // brings the cards back). Keep the page still for a reader who has scrolled further down meanwhile.
+  const sectionRef = useRef<HTMLElement>(null);
+  useKeepViewOnResize(sectionRef);
   const open = (id: FeatureId) => {
     setActive(id);
     const stage = stageRef.current;
@@ -169,7 +174,7 @@ export default function GlassFeatureShowcase() {
   };
 
   return (
-    <section className="glass-showcase-wrap glass-showcase-wrap-animated">
+    <section ref={sectionRef} className="glass-showcase-wrap glass-showcase-wrap-animated">
       <motion.div
         className="glass-showcase-wrap-background"
         aria-hidden="true"
@@ -231,7 +236,7 @@ export default function GlassFeatureShowcase() {
                   <img src={features.handwritten.image} alt={features.handwritten.imageAlt} />
                   <span className="feature-card-shade" />
                   <span className="feature-card-caption">
-                    <strong>Handwritten Image</strong>
+                    <strong>Handwriting Recognition</strong>
                   </span>
                   <span className="feature-play" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z" /></svg>
@@ -252,7 +257,7 @@ export default function GlassFeatureShowcase() {
                   <img src={features.diagram.image} alt={features.diagram.imageAlt} />
                   <span className="feature-card-shade" />
                   <span className="feature-card-caption">
-                    <strong>Glass Diagram</strong>
+                    <strong>Drawing Recognition</strong>
                   </span>
                   <span className="feature-play" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z" /></svg>

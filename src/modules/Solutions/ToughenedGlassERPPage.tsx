@@ -3,13 +3,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, CheckCircle2, ScanBarcode, Layers, Unplug, Sparkles, Scissors, Cog, Drill, Droplets, Flame, Activity, ShoppingCart, Factory, Boxes, Receipt, ShieldCheck, BarChart3, BookOpenCheck, MessageCircle, Smartphone, Users, Target, Eye, TrendingUp, Building2, Warehouse, Store, ChevronDown, CirclePlay } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import "../Services/WhyChoose.css";
 import AiOrderPlacementDemo, { GLIDE_TIME } from "./AiOrderPlacementDemo";
 import GlassFeatureShowcase from "@/components/GlassFeatureShowcase";
-import IntroVideoThen from "@/components/IntroVideoThen";
+// import IntroVideoThen from "@/components/IntroVideoThen"; // intro video turned off for now
 import GlassFeatureShowcaseSplit from "@/components/GlassFeatureShowcaseSplit";
 
 // Left text of the AI section after the demo has played: 9 lines, one after another, the last one
@@ -351,18 +351,26 @@ const CardHoverEffects = () => (
 
 export default function ToughenedGlassERPPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  // After a refresh the browser would put the reader back where they had scrolled to, part way down
+  // the page with the navbar already in its small scrolled style. Open at the top instead, so the hero
+  // is fully in view. The browser default comes back when leaving the page.
+  useEffect(() => {
+    const { history } = window;
+    const previous = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    window.scrollTo(0, 0);
+    return () => {
+      history.scrollRestoration = previous;
+    };
+  }, []);
   const [orderInputType, setOrderInputType] = useState<"image" | "diagram">("image");
   const orderInputTypeRef = useRef<"image" | "diagram">("image");
   const [orderDemoComplete, setOrderDemoComplete] = useState(false);
   const [orderDemoAutoPlay, setOrderDemoAutoPlay] = useState(true);
   const [orderDemoReplayKey, setOrderDemoReplayKey] = useState(0);
   const [trackingReplayKey, setTrackingReplayKey] = useState(0);
-  const [trackingDone, setTrackingDone] = useState(false);
-  const onTrackingComplete = useCallback(() => setTrackingDone(true), []);
-  const replayTracking = () => {
-    setTrackingDone(false);
-    setTrackingReplayKey((current) => current + 1);
-  };
+  // The tracking demo plays in a loop: each time it finishes, a fresh run starts.
+  const onTrackingComplete = useCallback(() => setTrackingReplayKey((current) => current + 1), []);
   // After the demo plays, the text waits for the screen to start clearing its side.
   const [orderTextDelay, setOrderTextDelay] = useState(0);
   // Tabs whose demo has already played through once since the page loaded.
@@ -483,10 +491,12 @@ export default function ToughenedGlassERPPage() {
         </div>
       </section>
 
-      {/* The intro video plays first, then the showcase takes its place */}
+      {/* Intro video turned off for now: the showcase is shown straight away. To bring the video back,
+          restore this wrapper (and the IntroVideoThen import):
       <IntroVideoThen src="/videos/glass-erp-intro-v2.mp4">
         <GlassFeatureShowcase />
-      </IntroVideoThen>
+      </IntroVideoThen> */}
+      <GlassFeatureShowcase />
 
       {false && (
       <section
@@ -735,28 +745,11 @@ export default function ToughenedGlassERPPage() {
             <AiOrderPlacementDemo
               key={trackingReplayKey}
               mode="tracking"
-              // First play waits until the whole demo is on screen; a replay from the play button starts at once.
+              // Plays in a loop. The first run waits until 75% of the demo is on screen; later loops start
+              // straight away (while it is on screen). Scrolling away pauses it where it is.
               playImmediately={trackingReplayKey > 0}
               onComplete={onTrackingComplete}
             />
-            {/* Play again, once the animation has finished. It sits in the clear gap between the scan-code
-                label and the progress panel (41% across, half way down), so it covers none of their text.
-                It is removed the moment it is clicked, so it never shows while the animation plays. */}
-            {trackingDone && (
-              <motion.button
-                type="button"
-                aria-label="Play the Live Order Progress Tracking animation again"
-                title="Play animation"
-                onClick={replayTracking}
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.4, ease: "easeOut" }}
-                className="group absolute left-[41.2%] top-1/2 z-30 flex aspect-square w-[clamp(28px,4.6%,56px)] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#004475] bg-white text-[#004475] shadow-[0_10px_30px_rgba(0,30,70,0.35)] transition-colors hover:bg-[#edf5fb]"
-              >
-                <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-[#004475]/20 [animation-duration:2s]" />
-                <CirclePlay className="relative h-[60%] w-[60%] transition-transform group-hover:scale-110" strokeWidth={2} />
-              </motion.button>
-            )}
           </div>
 
            <div className="mx-auto mt-8 grid max-w-5xl gap-5 md:grid-cols-3">
