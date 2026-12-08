@@ -62,16 +62,24 @@ import {
 // and step 8 (the screen moves to the middle) as soon as the image has landed.
 const SCHEDULE = [
   0, 50, 900, 1500, 2400, 2800, 4100, 4200, 6000,
-  8000, 11900, 17400, 18900, 19900, 22100, 24100, 26300, 27700,
-  29600, 31100, 33200, 35000, 36500, 38000, 39500, 41000,
+  8000, 11900, 16900, 18400, 19400, 21600, 23600, 25800, 27200,
+  29100, 30600, 32700, 34500, 36000, 37500, 39000, 40500,
 ];
+// Step 12 (Create Work Order appears) comes 1s after the table has finished filling:
+// step 11 start + FIELDS_TIME + FILL_TIME + 1s.
+const CREATE_STEP = 11; // index in SCHEDULE of step 12
 // The diagram demo plays the same steps, each one from the Upload click on this much shorter (ms).
 const DIAGRAM_STEP_CUT = 500;
+// From step 12 on, the cut is one step smaller so Create Work Order still comes 1s after the fill.
 const DIAGRAM_SCHEDULE = SCHEDULE.map(
-  (ms, i) => ms - DIAGRAM_STEP_CUT * Math.max(0, Math.min(i, 14) - 7),
+  (ms, i) =>
+    ms - DIAGRAM_STEP_CUT * (Math.max(0, Math.min(i, 14) - 7) - (i >= CREATE_STEP ? 1 : 0)),
 );
 
 const ease = [0.22, 1, 0.36, 1] as const;
+// Light, dull white for the Read-an-order screen: applied alike to the screenshot and to the panels
+// drawn over it so they stay matched; the table fields stay pure white and stand out against it.
+const DULL = "[filter:brightness(0.955)]";
 
 // ---- Order table drawn over the upload screenshot (its empty rows are covered) ----
 // Geometry is in px of the screenshot canvas (1884 x 835); everything is positioned in %.
@@ -97,6 +105,8 @@ const COLS: [number, number][] = [
   [1561, 107],
   [1678, 111],
 ];
+// Column headings of the table, one per entry in COLS
+const TABLE_HEADINGS = ["CODE", "TOP W", "BOTTOM W", "LEFT L", "RIGHT L", "QTY", "THICK (MM)", "EDGE WIRE", "ROLLS", "CENTRE", "CLIPS/SET"];
 const TABLE = { x: 483, y: 212, w: 1380, h: 474 }; // area of the screenshot whose rows are replaced
 type FillRow =
   | { cells: string[] } // [code, topW, bottomW, leftL, rightL, qty, thick, edge]
@@ -139,7 +149,10 @@ const ZOOM = 1.4;
 const MOVE_TIME = 1.6; // seconds for each card move
 const UPLOAD_MOVE_TIME = 1.3; // move into the PHOTO section
 const TRACKING_DONE_DELAY = 1200; // after the last tracking stage, before the play button shows
-const ORDER_FINAL_LAYOUT_DELAY = 1000; // pause after the work order is created, before it moves right
+// After the new work order appears (step 15) its row glows for 2s; the scene then holds for 1s more
+// before the demo reports that it has finished.
+const NEW_ORDER_GLOW = 2000;
+const ORDER_FINAL_LAYOUT_DELAY = NEW_ORDER_GLOW + 1000;
 
 // Final tilt of the Work Orders screen, as the four corners it must land on (px of the design
 // reference, clockwise from top-left). Only their shape matters: they are scaled to the panel.
@@ -740,7 +753,7 @@ function OrdersTable({ step }: { step: number }) {
           className="absolute inset-0 bg-emerald-400/25"
           initial={{ opacity: 0 }}
           animate={step >= 15 ? { opacity: [0, 1, 0.4, 1, 0] } : { opacity: 0 }}
-          transition={{ duration: step >= 15 ? 2 : 0 }}
+          transition={{ duration: step >= 15 ? NEW_ORDER_GLOW / 1000 : 0 }}
         />
       </motion.div>
 
@@ -797,6 +810,8 @@ type AiOrderPlacementDemoProps = {
   mode?: "order" | "tracking";
   uploadType?: "image" | "diagram";
   onComplete?: () => void;
+  /** Start at once instead of waiting for the demo to scroll into view (used for replays). */
+  playImmediately?: boolean;
 };
 
 export default function AiOrderPlacementDemo({
@@ -804,16 +819,24 @@ export default function AiOrderPlacementDemo({
   fillHeight = false,
   mode = "order",
   uploadType = "image",
+  playImmediately = false,
   onComplete,
 }: AiOrderPlacementDemoProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.3 });
+  // The order demo starts once 30% of it is on screen. The tracking demo waits until 75% of it is
+  // visible below the sticky navbar (the top margin leaves room for it).
+  const inView = useInView(
+    ref,
+    mode === "tracking"
+      ? { once: true, amount: 0.75, margin: "-80px 0px 0px 0px" }
+      : { once: true, amount: 0.3 },
+  );
   const reduce = useReducedMotion();
   const isDiagram = mode === "order" && uploadType === "diagram";
   const fillRows = isDiagram ? DIAGRAM_FILL : FILL;
   const schedule = isDiagram ? DIAGRAM_SCHEDULE : SCHEDULE;
   const stepCut = isDiagram ? DIAGRAM_STEP_CUT : 0;
-  const finalDelay = ORDER_FINAL_LAYOUT_DELAY - stepCut;
+  const finalDelay = ORDER_FINAL_LAYOUT_DELAY;
   const firstStep = mode === "order" ? 0 : 15;
   const lastStep = mode === "order" ? 15 : 26;
   const [step, setStep] = useState(autoplay ? firstStep : lastStep);
@@ -889,7 +912,7 @@ export default function AiOrderPlacementDemo({
 
   useEffect(() => {
     if (!autoplay) return;
-    if (!inView) return;
+    if (!inView && !playImmediately) return;
     const finish = () => {
       if (!reduce) fromRect.current = panelRef.current?.getBoundingClientRect() ?? null;
       onComplete?.();
@@ -931,6 +954,7 @@ export default function AiOrderPlacementDemo({
     finalDelay,
     firstStep,
     inView,
+    playImmediately,
     lastStep,
     mode,
     onComplete,
@@ -1018,7 +1042,7 @@ export default function AiOrderPlacementDemo({
             >
               {/* ERP screen */}
               <div
-                className="absolute inset-0 overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                className={`absolute inset-0 overflow-hidden rounded-2xl border border-slate-200 bg-white ${DULL}`}
                 style={{ boxShadow: mode === "order" ? ORDER_FLAT_SHADOW : TRACKING_SHADOW }}
               >
                 <Image
@@ -1034,7 +1058,7 @@ export default function AiOrderPlacementDemo({
               {/* Heading of the upload screen, redrawn larger so it reads clearly */}
               <motion.div
                 aria-hidden
-                className="pointer-events-none absolute z-10 flex items-center bg-white"
+                className={`pointer-events-none absolute z-10 flex items-center bg-white ${DULL}`}
                 style={{
                   left: `${(90 / IMG_W) * 100}%`,
                   width: `${(400 / IMG_W) * 100}%`,
@@ -1047,11 +1071,33 @@ export default function AiOrderPlacementDemo({
                 </span>
               </motion.div>
 
+              {/* Table column headings, redrawn larger and darker over the screenshot's faint ones */}
+              <div
+                aria-hidden
+                className={`pointer-events-none absolute z-10 bg-[#f0f2f7] ${DULL}`}
+                style={{
+                  left: `${(530 / IMG_W) * 100}%`,
+                  width: `${(1330 / IMG_W) * 100}%`,
+                  top: `${(170 / IMG_H) * 100}%`,
+                  height: `${(40 / IMG_H) * 100}%`,
+                }}
+              >
+                {TABLE_HEADINGS.map((label, ci) => (
+                  <span
+                    key={label}
+                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[0.95cqw] font-bold tracking-wide text-slate-700"
+                    style={{ left: `${((COLS[ci][0] + COLS[ci][1] / 2 - 530) / 1330) * 100}%` }}
+                  >
+                    {label}
+                  </span>
+                ))}
+              </div>
+
               {/* Footer, right side: covers the screenshot's buttons. Cancel sits at the far right until the
                   table is filled (step 12); then it slides left and Create Work Order appears beside it. */}
               <motion.div
                 aria-hidden
-                className="pointer-events-none absolute z-10 bg-white"
+                className={`pointer-events-none absolute z-10 bg-white ${DULL}`}
                 style={{
                   left: `${(1380 / IMG_W) * 100}%`,
                   width: `${(492 / IMG_W) * 100}%`,
@@ -1137,7 +1183,7 @@ export default function AiOrderPlacementDemo({
                 className="pointer-events-none absolute inset-0 z-10"
               >
                 <div
-                  className="absolute bg-[#fbfcfd]"
+                  className={`absolute bg-[#fbfcfd] ${DULL}`}
                   style={{
                     left: `${(TABLE.x / IMG_W) * 100}%`,
                     top: `${(TABLE.y / IMG_H) * 100}%`,

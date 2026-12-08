@@ -735,6 +735,8 @@ export default function ToughenedGlassERPPage() {
             <AiOrderPlacementDemo
               key={trackingReplayKey}
               mode="tracking"
+              // First play waits until the whole demo is on screen; a replay from the play button starts at once.
+              playImmediately={trackingReplayKey > 0}
               onComplete={onTrackingComplete}
             />
             {/* Play again, once the animation has finished. It sits in the clear gap between the scan-code
