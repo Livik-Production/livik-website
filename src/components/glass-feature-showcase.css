@@ -11,8 +11,8 @@
 
 .glass-showcase-wrap {
   width: 100%;
-  padding: clamp(14px, 2vw, 28px);
-  background: #c4bbdf;
+  padding: 0;
+  background: #101114;
   font-family: "Outfit", sans-serif;
 }
 
@@ -27,19 +27,20 @@
   z-index: -1;
   inset: 0;
   pointer-events: none;
-  background: #c4bbdf;
+  background: #101114;
 }
 
 .glass-showcase {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  width: min(100%, 1440px);
+  /* Full width so its background fills the sides on wide screens; the content stays within 1440px. */
+  width: 100%;
   min-height: 0;
   margin: 0 auto;
-  padding: clamp(14px, 1.5vw, 22px) clamp(24px, 5vw, 72px);
-  border: 1px solid rgba(255,255,255,.13);
-  border-radius: 18px;
+  padding: clamp(14px, 1.5vw, 22px) max(clamp(16px, 3vw, 48px), calc((100% - 1440px) / 2 + 48px));
+  border: 0;
+  border-radius: 0;
   color: #f5f3fb;
   background:
     radial-gradient(ellipse at 76% 22%, rgba(65, 78, 110, .17), transparent 36%),
@@ -327,8 +328,8 @@
 }
 
 @media (max-width: 760px) {
-  .glass-showcase-wrap { padding: 14px; }
-  .glass-showcase { min-height: auto; padding: 18px 22px; border-radius: 14px; }
+  .glass-showcase-wrap { padding: 0; }
+  .glass-showcase { min-height: auto; padding: 18px 16px; border-radius: 0; }
   .glass-showcase-heading h2 { font-size: clamp(29px, 8vw, 42px); }
   .glass-overview { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .feature-card-handwritten, .feature-info-handwritten,

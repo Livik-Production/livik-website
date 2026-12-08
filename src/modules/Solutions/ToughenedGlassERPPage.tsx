@@ -476,15 +476,7 @@ export default function ToughenedGlassERPPage() {
                   Book a Free Demo <ArrowRight size={14} />
                 </Link>
                 {/* Opens the same WhatsApp chat as the floating WhatsApp button */}
-                <a
-                  href="https://wa.me/918220907614"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Chat with our expert on WhatsApp"
-                  className="inline-flex items-center rounded-lg border-2 border-[#004475] bg-white/70 px-5 py-2 text-[15px] font-bold text-[#004475] backdrop-blur-sm transition hover:bg-white/90"
-                >
-                  Talk to Our Expert
-                </a>
+                
               </div>
             </div>
           </div>
