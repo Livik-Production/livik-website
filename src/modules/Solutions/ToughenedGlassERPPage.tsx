@@ -484,7 +484,7 @@ export default function ToughenedGlassERPPage() {
       </section>
 
       {/* The intro video plays first, then the showcase takes its place */}
-      <IntroVideoThen src="/videos/glass-erp-intro.mp4">
+      <IntroVideoThen src="/videos/glass-erp-intro-v2.mp4">
         <GlassFeatureShowcase />
       </IntroVideoThen>
 
