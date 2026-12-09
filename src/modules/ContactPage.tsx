@@ -7,7 +7,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Mail, Phone, MapPin, ArrowRight, CheckCircle, CheckCircle2, BriefcaseBusiness } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import emailjs from "emailjs-com";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 
@@ -120,7 +119,7 @@ export default function ContactPage() {
     setIsSubmitting(true);
 
     try {
-      // Save to database
+      // Save to database; the API also sends the notification email via Microsoft Graph
       const dbResponse = await fetch("/api/contact", {
         method: "POST",
         headers: {
@@ -132,20 +131,6 @@ export default function ContactPage() {
       if (!dbResponse.ok) {
         throw new Error("Failed to save to database");
       }
-
-      // Send email
-      await emailjs.send(
-        "service_qulcelt",
-        "template_mh7277a",
-        {
-          user_name: formData.name,
-          user_email: formData.email,
-          whatsapp: formData.whatsapp,
-          service: formData.service,
-          message: formData.message,
-        },
-        "xpcWZqELqk-c9bcEV",
-      );
 
       toast({
         title: "Message sent successfully!",
