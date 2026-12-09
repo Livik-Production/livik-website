@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { sendMail } from "@/lib/mailer";
+import { cleanEnv, sendMail } from "@/lib/mailer";
 
 const escapeHtml = (value: string) =>
   value
@@ -13,12 +13,13 @@ const escapeHtml = (value: string) =>
 // CONTACT_NOTIFY_EMAIL takes one address or a comma-separated list;
 // without it, notifications go to the sending mailbox (MS_SENDER_EMAIL).
 const getNotifyRecipients = () => {
-  const configured = (process.env.CONTACT_NOTIFY_EMAIL || "")
+  const configured = cleanEnv(process.env.CONTACT_NOTIFY_EMAIL)
     .split(",")
-    .map((address) => address.trim())
+    .map((address) => cleanEnv(address))
     .filter(Boolean);
   if (configured.length > 0) return configured;
-  return process.env.MS_SENDER_EMAIL ? [process.env.MS_SENDER_EMAIL] : [];
+  const sender = cleanEnv(process.env.MS_SENDER_EMAIL);
+  return sender ? [sender] : [];
 };
 
 const FONT = "font-family:Arial,sans-serif";

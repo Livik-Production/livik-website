@@ -1,9 +1,28 @@
 // Sends mail through Microsoft Graph (app-only, client credentials), the same
 // approach as livik-internal-tool/config/emailConfig.js. Server-side only.
-const TENANT_ID = process.env.MS_TENANT_ID;
-const CLIENT_ID = process.env.MS_CLIENT_ID;
-const CLIENT_SECRET = process.env.MS_CLIENT_SECRET;
-const SENDER_EMAIL = process.env.MS_SENDER_EMAIL;
+
+// Values pasted into a hosting dashboard often keep the quotes or spaces they had
+// in .env (e.g. "noreply@liviktech.com"), which Graph rejects. Strip them.
+export const cleanEnv = (value: string | undefined) =>
+  (value || "").trim().replace(/^(['"])(.*)\1$/, "$2").trim();
+
+const TENANT_ID = cleanEnv(process.env.MS_TENANT_ID);
+const CLIENT_ID = cleanEnv(process.env.MS_CLIENT_ID);
+const CLIENT_SECRET = cleanEnv(process.env.MS_CLIENT_SECRET);
+const SENDER_EMAIL = cleanEnv(process.env.MS_SENDER_EMAIL);
+
+// Graph errors look like {"error":{"code":"...","message":"..."}}; flatten them
+// so serverless logs show the reason instead of a collapsed "{ error: {…} }".
+async function describeGraphError(res: Response) {
+  const raw = await res.text();
+  try {
+    const { error } = JSON.parse(raw);
+    if (error?.code || error?.message) return `${error.code}: ${error.message}`;
+  } catch {
+    // not JSON; fall through to the raw body
+  }
+  return raw.replace(/\s+/g, " ").slice(0, 500);
+}
 
 let cachedToken: string | null = null;
 let tokenExpiresAt = 0;
@@ -84,6 +103,10 @@ export async function sendMail({ to, subject, html = "", text = "", replyTo }: M
   );
 
   if (!res.ok) {
-    throw new Error(`Graph sendMail failed (${res.status}): ${await res.text()}`);
+    const to = recipients.map((r) => r.emailAddress.address).join(", ");
+    throw new Error(
+      `Graph sendMail failed (${res.status}) from=${SENDER_EMAIL} to=${to}` +
+        `${replyTo ? ` replyTo=${replyTo}` : ""}: ${await describeGraphError(res)}`
+    );
   }
 }
