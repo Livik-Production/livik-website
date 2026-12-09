@@ -1,8 +1,9 @@
  "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import AiOrderPlacementDemo from "@/modules/Solutions/AiOrderPlacementDemo";
+import { useKeepViewOnResize } from "@/hooks/use-keep-view-on-resize";
 import "./glass-feature-showcase.css";
 
 export type FeatureId = "handwritten" | "diagram";
@@ -153,8 +154,27 @@ export default function GlassFeatureShowcase() {
 
   const restore = () => setActive(null);
 
+  // On phones the cards are stacked, so the second one sits far down the page. Opening it swaps the
+  // tall overview for the shorter demo, which would leave the view below the section; bring the
+  // top of the stage back under the sticky navbar so the demo plays in view, as the first one does.
+  const stageRef = useRef<HTMLDivElement>(null);
+  // The section changes height when it switches between the two cards and a demo (a demo that finishes
+  // brings the cards back). Keep the page still for a reader who has scrolled further down meanwhile.
+  const sectionRef = useRef<HTMLElement>(null);
+  useKeepViewOnResize(sectionRef);
+  const open = (id: FeatureId) => {
+    setActive(id);
+    const stage = stageRef.current;
+    if (!stage) return;
+    const navBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+    const top = stage.getBoundingClientRect().top;
+    if (top < navBottom) {
+      window.scrollTo({ top: window.scrollY + top - navBottom - 12, behavior: "smooth" });
+    }
+  };
+
   return (
-    <section className="glass-showcase-wrap glass-showcase-wrap-animated">
+    <section ref={sectionRef} className="glass-showcase-wrap glass-showcase-wrap-animated">
       <motion.div
         className="glass-showcase-wrap-background"
         aria-hidden="true"
@@ -194,7 +214,7 @@ export default function GlassFeatureShowcase() {
           </motion.h2>
         </header>
 
-        <div className={`glass-stage ${active ? "is-active" : ""}`}>
+        <div ref={stageRef} className={`glass-stage ${active ? "is-active" : ""}`}>
           <AnimatePresence mode="wait">
             {!selected ? (
               <motion.div
@@ -207,7 +227,7 @@ export default function GlassFeatureShowcase() {
                 <motion.button
                   className="feature-card feature-card-handwritten"
                   type="button"
-                  onClick={() => setActive("handwritten")}
+                  onClick={() => open("handwritten")}
                   aria-label="Play Handwritten Image demonstration"
                   {...cardMotion}
                   whileHover={{ y: -7, scale: 1.025 }}
@@ -216,7 +236,7 @@ export default function GlassFeatureShowcase() {
                   <img src={features.handwritten.image} alt={features.handwritten.imageAlt} />
                   <span className="feature-card-shade" />
                   <span className="feature-card-caption">
-                    <strong>Handwritten Image</strong>
+                    <strong>Handwriting Recognition</strong>
                   </span>
                   <span className="feature-play" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z" /></svg>
@@ -227,7 +247,7 @@ export default function GlassFeatureShowcase() {
                 <motion.button
                   className="feature-card feature-card-diagram"
                   type="button"
-                  onClick={() => setActive("diagram")}
+                  onClick={() => open("diagram")}
                   aria-label="Play Glass Diagram demonstration"
                   {...cardMotion}
                   transition={{ ...cardMotion.transition, delay: 0.3 }}
@@ -237,7 +257,7 @@ export default function GlassFeatureShowcase() {
                   <img src={features.diagram.image} alt={features.diagram.imageAlt} />
                   <span className="feature-card-shade" />
                   <span className="feature-card-caption">
-                    <strong>Glass Diagram</strong>
+                    <strong>Drawing Recognition</strong>
                   </span>
                   <span className="feature-play" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z" /></svg>
@@ -284,15 +304,7 @@ export default function GlassFeatureShowcase() {
                   <p className="glass-demo-callout">{selected.full.note}</p>
                   <div className="glass-demo-actions">
                     <button className="glass-secondary-button" onClick={restore} type="button">
-                      <span aria-hidden="true">←</span> View both features
-                    </button>
-                    <button
-                      className="glass-text-button"
-                      onClick={() => setActive(active === "handwritten" ? "diagram" : "handwritten")}
-                      type="button"
-                    >
-                      {active === "handwritten" ? "View glass diagram" : "View handwritten image"}
-                      <span aria-hidden="true"> ↗</span>
+                      <span aria-hidden="true">←</span> Back
                     </button>
                   </div>
                 </motion.div>
