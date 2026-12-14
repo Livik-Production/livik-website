@@ -419,8 +419,8 @@ const Navbar = () => {
       <nav
         ref={navRef}
         className={`pointer-events-auto transition-all duration-700 ease-in-out mx-auto ${isScrolled
-          ? "w-[95%] max-w-[1000px] rounded-full bg-white/75 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-gray-200/60 px-4 md:px-8 py-1 md:py-0.5"
-          : "w-full max-w-full border-b border-gray-100 bg-white px-4 md:px-10 py-1.5"
+          ? "w-[95%] md:max-xl:w-[85%] max-w-[1000px] rounded-full bg-white/75 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-gray-200/60 px-4 md:px-4 xl:px-8 py-1 md:py-0.5"
+          : "w-full max-w-full border-b border-gray-100 bg-white px-4 md:px-4 xl:px-10 py-1.5"
           }`}
         onMouseLeave={handleMouseLeave}
       >
@@ -463,7 +463,7 @@ const Navbar = () => {
                   Software Solutions
                 </div>
               </div> */}
-                <div className={`justify-center transition-all duration-700 ease-in-out overflow-hidden ${isScrolled ? 'max-w-0 opacity-0 ml-0' : 'max-w-[200px] opacity-100'}`}>
+                <div className={`justify-center transition-all duration-700 ease-in-out overflow-hidden ${isScrolled ? 'max-w-0 opacity-0 ml-0' : 'max-w-[200px] opacity-100'} md:max-xl:hidden`}>
                   {/* <Image
                   src="/Name-logo.png"
                   alt="Livik"
@@ -488,11 +488,11 @@ const Navbar = () => {
           <div className="flex items-center justify-end md:w-full h-full">
             {/* Close Zone Left */}
             <div
-              className="hidden md:block flex-1 h-full min-w-[20px]"
+              className="hidden md:block flex-1 h-full md:min-w-0 xl:min-w-[20px]"
               onMouseEnter={handleCloseImmediately}
             />
 
-            <div className="hidden md:flex items-center gap-1 relative justify-center">
+            <div className="hidden md:flex items-center md:gap-0 xl:gap-1 relative justify-center">
               {navItems
                 .filter((item) => item.id !== "contact")
                 .map((item) => {
@@ -538,7 +538,7 @@ const Navbar = () => {
                           data-nav-id={item.id}
                           onMouseEnter={() => handleMouseEnter(item.id)}
                           onMouseLeave={handleMouseLeave}
-                          className={`relative z-10 font-bold tracking-widest transition-all duration-700 ease-in-out flex items-center gap-1 px-3 ${isScrolled ? 'text-[12px] md:text-sm py-1.5' : 'text-sm md:text-base py-2'
+                          className={`relative z-10 font-bold tracking-widest md:tracking-normal xl:tracking-widest transition-all duration-700 ease-in-out flex items-center gap-1 px-3 md:px-1.5 xl:px-3 ${isScrolled ? 'text-[12px] md:text-[12px] xl:text-sm py-1.5' : 'text-sm md:text-[13px] xl:text-base py-2'
                             } ${isHovered || isActive
                               ? "text-[#003366]"
                               : "text-black"
@@ -562,7 +562,7 @@ const Navbar = () => {
                           href={item.href}
                           onMouseEnter={() => handleMouseEnter(item.id)}
                           onMouseLeave={handleMouseLeave}
-                          className={`relative z-10 font-bold tracking-widest flex items-center transition-all duration-700 ease-in-out px-3 ${isScrolled ? 'text-[12px] md:text-sm py-1.5' : 'text-sm md:text-base py-2'
+                          className={`relative z-10 font-bold tracking-widest md:tracking-normal xl:tracking-widest flex items-center transition-all duration-700 ease-in-out px-3 md:px-1.5 xl:px-3 ${isScrolled ? 'text-[12px] md:text-[12px] xl:text-sm py-1.5' : 'text-sm md:text-[13px] xl:text-base py-2'
                             } ${isHovered || isActive
                               ? "text-[#003366]"
                               : "text-black"
@@ -578,13 +578,13 @@ const Navbar = () => {
 
             {/* Close Zone Right */}
             <div
-              className="hidden md:block flex-1 h-full min-w-[20px]"
+              className="hidden md:block flex-1 h-full md:min-w-0 xl:min-w-[20px]"
               onMouseEnter={handleCloseImmediately}
             />
 
             {pathname !== "/contact" && (
-              <Link href="/contact" className="hidden md:block">
-                <button className={`font-extrabold text-white transition-all duration-700 ease-in-out bg-[#004475] border-2 border-[#0b5370] shadow-inner hover:shadow-[0_6px_18px_rgba(3,54,78,0.25)] active:scale-95 tracking-wide ${isScrolled ? 'rounded-[10px] px-3 py-1.5 text-xs whitespace-nowrap' : 'rounded-xl px-4 py-2 text-sm'}`}>
+              <Link href="/contact" className="hidden md:block shrink-0 md:ml-1 xl:ml-0">
+                <button className={`font-extrabold text-white transition-all duration-700 ease-in-out bg-[#004475] border-2 border-[#0b5370] shadow-inner hover:shadow-[0_6px_18px_rgba(3,54,78,0.25)] active:scale-95 tracking-wide ${isScrolled ? 'rounded-[10px] px-3 py-1.5 text-xs whitespace-nowrap' : 'rounded-xl px-4 py-2 text-sm md:max-xl:px-3 md:max-xl:text-xs md:max-xl:whitespace-nowrap'}`}>
                   CONTACT US
                 </button>
               </Link>
