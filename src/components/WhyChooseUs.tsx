@@ -101,7 +101,7 @@ export default function WhyChooseUs() {
 
   return (
     <section className="py-6 md:py-8 bg-[#004475] text-white">
-      <div className="container-custom">
+      <div className="container-custom px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -109,12 +109,12 @@ export default function WhyChooseUs() {
           transition={sectionTransition}
           className="text-center max-w-5xl mx-auto mb-0"
         >
-          <h2 className="text-3xl md:text-5xl font-bold mb-6 leading-tight">
+          <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-4 md:mb-6 leading-tight">
             <span className="text-white">Our Flexible </span>
             <span className="text-[#33a8d9]">Engagement </span>
             <span className="text-white"> Models</span>
           </h2>
-          <p className="text-md text-white/90">
+          <p className="text-sm sm:text-base text-white/90">
             We don&apos;t just write code — we build long-term partnerships by
             delivering reliable, scalable and high-performing solutions.
           </p>
