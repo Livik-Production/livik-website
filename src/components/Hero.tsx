@@ -56,7 +56,7 @@ const Hero = () => {
           src="/Landing-Hero.png"
           alt=""
           fill
-          className="object-cover object-right"
+          className="object-cover object-[60%_center] md:object-[50%_center] xl:object-right"
           priority
         />
         {/* Masking gradient to seamlessly merge the image with the white background */}
