@@ -479,12 +479,20 @@ export default function ToughenedGlassERPPage() {
               <div className="mt-6 flex translate-y-[4px] flex-wrap gap-3">
                 <Link
                   href="/contact?service=Glass%20Manufacturing%20ERP"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#004475] px-5 py-2 text-[15px] font-bold text-white transition hover:bg-[#003366]"
+                  className="inline-flex w-[200px] items-center justify-center gap-1.5 rounded-lg border border-[#004475] bg-[#004475] px-5 py-2 text-[15px] font-bold text-white transition hover:border-[#003366] hover:bg-[#003366]"
                 >
                   Book a Free Demo <ArrowRight size={14} />
                 </Link>
-                {/* Opens the same WhatsApp chat as the floating WhatsApp button */}
-                
+                {/* Glass ERP enquiries have their own WhatsApp number (see also WhatsAppFAB) */}
+                <a
+                  href="https://wa.me/917708814551"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-[180px] items-center justify-center gap-1.5 rounded-lg border border-[#004475] bg-white px-2 py-2 text-[15px] font-bold text-[#004475] transition hover:bg-[#004475]/5"
+                >
+                  {/* <img src="/whatsapp-icon.png" alt="" width={18} height={18} /> */}
+                  Chat on WhatsApp
+                </a>
               </div>
             </div>
           </div>
