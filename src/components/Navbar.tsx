@@ -525,7 +525,8 @@ const Navbar = () => {
                       {hasPill && (
                         <motion.div
                           layoutId="nav-pill"
-                          className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-10 rounded-full bg-[#003366]/[0.07]"
+                          // Shorter in the shrunk tablet navbar, so it keeps a gap above and below.
+                          className={`absolute inset-x-0 top-1/2 -translate-y-1/2 h-10 rounded-full bg-[#003366]/[0.07] ${isScrolled ? "md:max-xl:h-7" : ""}`}
                           transition={{
                             type: "spring",
                             stiffness: 400,
